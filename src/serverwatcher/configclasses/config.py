@@ -9,9 +9,9 @@ class GlobalConfig:
     server_domain: str = 'server.domain'
     server_port: int = 'server.port'
 
-    panel_url: str = 'calagopus.url'
-    panel_api_key: str = 'calagopus.api_key'
-    server_id: str = 'calagopus.server_id'
+    panel_url: str = 'calagoapi.url'
+    panel_api_key: str = 'calagoapi.api_key'
+    server_id: str = 'calagoapi.server_id'
 
     bridge_url: str = 'hungerbridge.url'
     bridge_token_id: str = 'hungerbridge.token_id'

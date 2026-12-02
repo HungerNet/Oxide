@@ -1,13 +1,13 @@
 from .config import GlobalConfig
-from .discord import DiscordConfig
-from .environment import EnvironmentConfig
 from .evaluation import EvaluatorConfig
+from .logging import LoggingConfig
+from .messages import MessagesConfig
 from .watcher import WatcherConfig
 
 __all__: list[str] = [
     'GlobalConfig',
-    'DiscordConfig',
-    'EnvironmentConfig',
     'EvaluatorConfig',
+    'LoggingConfig',
+    'MessagesConfig',
     'WatcherConfig',
 ]

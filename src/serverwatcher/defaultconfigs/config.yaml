@@ -3,7 +3,7 @@ server:
   domain: 'mc.example.com'
   port: 25565
 
-calagopus:
+calagoapi:
   url: 'https://panel.example.com'
   api_key: 'CHANGE_ME'
   server_id: 'CHANGE_ME'

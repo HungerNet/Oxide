@@ -24,9 +24,11 @@ keywords = [
 ]
 
 dependencies = [
+    "calagoapi",
+    "calagoapi-minecraft",
+    "hungerbridge",
     "hungercore",
     "mapres",
-    "C2E",
 ]
 
 classifiers = [
@@ -47,6 +49,9 @@ Homepage = "https://github.com/iFamished/ServerWatcher"
 Documentation = "https://github.com/iFamished/ServerWatcher"
 Source = "https://github.com/iFamished/ServerWatcher"
 Issues = "https://github.com/iFamished/ServerWatcher/issues"
+
+[project.scripts]
+serverwatcher = "serverwatcher.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
