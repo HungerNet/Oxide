@@ -1,7 +1,9 @@
 run: false
-version: '1-dev.1'
+version: '1-dev.2'
 description: |
   Dev 1:
   - Rebrand to Oxide
   - Start work on full rewrite
   - Add test file (credentials not valid)
+  Dev 2:
+  - New version
