@@ -12,3 +12,19 @@ hungerbridge:
   url: 'https://api.example.com'
   token_id: 'CHANGE_ME'
   token_secret: 'CHANGE_ME'
+
+hungernetbot:
+  enabled: False
+  url: 'https://bot.example.com/webhook'
+  token: 'CHANGE_ME'
+
+logger:
+  name: 'ServerWatcher'
+  log_path: '/home/container/logs/'
+
+terminal:
+  enable_clearing: True
+  handle_keyboard_interrupt: True
+
+debug: False
+timezone: 'America/Chicago'

@@ -16,16 +16,29 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 - HungerBridge supports `Fabric`, `Quilt`, `Paper`, `Purpur`, and `Folia`
 **A dedicated Python environment**
 - ServerWatcher requires a Python 3.14+ environment to run
-*Discord bot*
-- Optional. The bot must have the correct endpoints set up.
+*HungerNet Bot*
+- Optional. Configure its webhook endpoint and shared token in `config/config.yaml`.
 *Logging directory*
 - Optional. Only necessary if you want to use file logging.
 
 ## Installation
-- Download the [**ServerWatcher Pterodactyl egg**](https://github.com/iFamished/ServerWatcher/blob/main/eggs/serverwatcher.json)
-- Import it into your desired nest in your panel
-- Create a server with the egg selected
-- Start the server and wait for instalation and file generation to finish
-- Configure the files in config/
-- Start the server again
-- You're done! Just let it do its thing.
+- Import the [ServerWatcher Pterodactyl egg](https://github.com/HungerNet/ServerWatcher/blob/main/eggs/egg-serverwatcher.json) into your panel and create a server with Python 3.14.
+- Run the installer. It checks out the configured Git branch and installs `uv`; Python dependencies are synced on startup.
+- Before starting the watcher, add the required panel/server credentials as local overrides in `config/config.yaml`.
+- Start the server. It updates the checkout when `AUTO_UPDATE` is enabled, syncs the Python environment, and runs ServerWatcher.
+
+The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout fixed, or change `GIT_BRANCH` to use another branch.
+
+Defaults are loaded directly from the packaged YAML files in `src/serverwatcher/defaultconfigs/`; ServerWatcher does not copy them into the project directory. To override settings, create a matching YAML file under `config/` with only the values you want to change. MapRes merges those overrides over packaged defaults. `config/config.yaml` overrides server/API and logging settings; `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` override their corresponding settings.
+
+## HungerNet Bot Webhook
+Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:
+
+```yaml
+hungernetbot:
+  enabled: True
+  url: 'https://bot.example.com/webhook'
+  token: 'replace-with-the-shared-webhook-token'
+```
+
+The webhook reports restart scheduling and outcomes, sampling failures, and startup validation or unexpected errors. Leave it disabled if no HungerNet Bot receiver is configured.

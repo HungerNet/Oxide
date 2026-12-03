@@ -4,6 +4,7 @@ dist/
 build/
 *.egg-info/
 .env
+/config/
 helloworld.py
 src/tests/
 zsrc-old/

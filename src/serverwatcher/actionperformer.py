@@ -3,11 +3,22 @@ from datetime import datetime, timedelta
 
 
 class ActionPerformer:
-    def __init__(self, server, router, config):
+    def __init__(self, server, router, config, webhook=None):
         self.server = server
         self.router = router
         self.config = config
+        self.webhook = webhook
         self.timezone = router.tz
+
+    def notifyWebhook(self, event, **context):
+        if self.webhook is None:
+            return
+
+        payload = {'server': self.router.config.server_name, **context}
+        try:
+            self.webhook.send(event=event, **payload)
+        except Exception as error:
+            self.router.error(f'Could not send HungerNet Bot webhook event {event}: {error}')
 
     def perform(self, action, minutes=None):
         if action == 'restart_now':
@@ -26,6 +37,7 @@ class ActionPerformer:
         self.router.info('Restarting immediately.')
         self.server.restart()
         self.router.info('Restart action sent. Waiting...')
+        self.notifyWebhook('restartActionSent')
 
         time.sleep(self.config.restart_wait_seconds)
 
@@ -39,9 +51,11 @@ class ActionPerformer:
             ):
                 self.router.info('Server is back online.')
                 self.router.destination('ServerWatcher successfully restarted the server.')
+                self.notifyWebhook('serverBackOnline')
                 return True
 
         self.router.error('Server failed to restart.')
+        self.notifyWebhook('serverFailedRestart')
         return False
 
     def scheduleRestart(self, minimum_minutes):
@@ -62,6 +76,7 @@ class ActionPerformer:
         time_string = target.strftime('%I:%M %p')
         self.router.info('Scheduling restart for ' + time_string)
         self.router.broadcast('[Server Watcher] The server will restart at ' + time_string)
+        self.notifyWebhook('restartScheduled', time=time_string)
 
         announced_minutes = set()
         announced_seconds = set()

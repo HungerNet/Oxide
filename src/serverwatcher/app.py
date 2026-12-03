@@ -1,4 +1,7 @@
 import time
+import logging
+
+from hungercore.webhook import WebhookClient
 
 from .connection import setupServer
 from .evaluator import Evaluator
@@ -6,6 +9,9 @@ from .metricfetcher import MetricFetcher
 from .actionperformer import ActionPerformer
 from .router import Router
 from .settings import settings
+
+
+logger = logging.getLogger(__name__)
 
 
 class ServerWatcher:
@@ -16,12 +22,32 @@ class ServerWatcher:
         self.fetcher = None
         self.evaluator = Evaluator(settings.evaluation)
         self.action = None
+        self.webhook = None
+        if settings.config.bot_webhook_enabled:
+            self.webhook = WebhookClient(
+                url=settings.config.bot_webhook_url,
+                token=settings.config.bot_webhook_token,
+            )
+
+    def notifyWebhook(self, event, **context):
+        if self.webhook is None:
+            return
+
+        payload = {'server': settings.config.server_name, **context}
+        try:
+            self.webhook.send(event=event, **payload)
+        except Exception:
+            logger.exception('Could not send HungerNet Bot webhook event %s.', event)
 
     def startup(self):
-        self.panel, self.server = setupServer()
+        try:
+            self.panel, self.server = setupServer()
+        except Exception:
+            self.notifyWebhook('validation_fail')
+            raise
         self.router = Router(self.server)
         self.fetcher = MetricFetcher(self.server)
-        self.action = ActionPerformer(self.server, self.router, settings.watcher)
+        self.action = ActionPerformer(self.server, self.router, settings.watcher, self.webhook)
 
         self.router.info(settings.messages.startup)
 
@@ -61,6 +87,7 @@ class ServerWatcher:
                            if metrics[name] is None]
                 if missing:
                     self.router.error('Sampling failed - missing metrics: ' + ', '.join(missing))
+                    self.notifyWebhook('sampling_fail')
                     time.sleep(settings.watcher.watch_interval)
                     continue
 
@@ -75,6 +102,9 @@ class ServerWatcher:
                 self.action.perform(action, minutes=minutes)
 
                 time.sleep(settings.watcher.watch_interval)
+        except Exception as error:
+            self.notifyWebhook('unexpectedError', error=str(error))
+            raise
         except KeyboardInterrupt:
             self.router.info(settings.messages.shutdown)
         finally:

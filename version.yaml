@@ -1,9 +1,6 @@
 run: false
-version: '1-dev.2'
+version: '1-dev.3'
 description: |
-  Dev 1:
-  - Rebrand to Oxide
-  - Start work on full rewrite
-  - Add test file (credentials not valid)
-  Dev 2:
-  - New version
+  - Added webhook connection to the HungerNet Bot
+  - Improved config loading
+  - Rewrote egg to be faster and more efficient
