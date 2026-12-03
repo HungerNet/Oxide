@@ -1,6 +1,5 @@
-run: false
+run: true
 version: '1-dev.3'
 description: |
-  - Added webhook connection to the HungerNet Bot
-  - Improved config loading
-  - Rewrote egg to be faster and more efficient
+  - Generates configuration files automatically
+  - Updated release workflow to correctly bump build number

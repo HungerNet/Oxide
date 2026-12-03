@@ -24,8 +24,9 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 ## Installation
 - Import the [ServerWatcher Pterodactyl egg](https://github.com/HungerNet/ServerWatcher/blob/main/eggs/egg-serverwatcher.json) into your panel and create a server with Python 3.14.
 - Run the installer. It checks out the configured Git branch and installs `uv`; Python dependencies are synced on startup.
-- Before starting the watcher, add the required panel/server credentials as local overrides in `config/config.yaml`.
-- Start the server. It updates the checkout when `AUTO_UPDATE` is enabled, syncs the Python environment, and runs ServerWatcher.
+- Start the server once to create the empty `config/` directory. Add the required panel/server credentials as local overrides in `config/config.yaml`, then restart.
+- On startup, missing override files silently use their packaged defaults. The example panel and API credentials are placeholders, so valid credentials are required before the watcher can connect.
+- Subsequent starts update the checkout when `AUTO_UPDATE` is enabled, sync the Python environment, and run ServerWatcher.
 
 The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout fixed, or change `GIT_BRANCH` to use another branch.
 
