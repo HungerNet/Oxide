@@ -14,7 +14,7 @@ from serverwatcher.configclasses.watcher import WatcherConfig
 
 class ConfigManager:
     def __init__(self):
-        utils.clearTerminal()
+        utils.clear()
         self.validator = Validator()
 
         self.config = loadConfig(GlobalConfig)

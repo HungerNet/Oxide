@@ -53,7 +53,7 @@ class ServerWatcher:
     def startupMessages(self):
         if self.env.ptero_enabled:
             self.r.info('ServerWatcher is running!')
-        utils.clearTerminal()
+        utils.clear()
         self.r.info('ServerWatcher is starting...')
         self.r.debug(f"Environment: {'Pterodactyl' if self.env.ptero_enabled else 'Standalone'}")
     
