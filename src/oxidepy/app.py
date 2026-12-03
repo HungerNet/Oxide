@@ -16,7 +16,7 @@ from .settings import settings
 logger = logging.getLogger(__name__)
 
 
-class ServerWatcher:
+class Oxide:
     def __init__(self):
         self.panel = None
         self.server = None
@@ -81,7 +81,7 @@ class ServerWatcher:
 
             self.startup()
         except CalagoAPIError as error:
-            logger.error('ServerWatcher startup failed: %s', error)
+            logger.error('Oxide startup failed: %s', error)
             logger.error('Update the required values in %s/config.yaml and restart.', settings.config_dir)
             raise SystemExit(1) from None
 
@@ -128,7 +128,7 @@ class ServerWatcher:
 
 
 def main():
-    ServerWatcher().run()
+    Oxide().run()
 
 
 if __name__ == '__main__':

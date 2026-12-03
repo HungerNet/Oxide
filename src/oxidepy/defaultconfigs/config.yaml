@@ -1,3 +1,6 @@
+branding:
+  name: 'Oxide'
+
 server:
   name: 'My SMP'
   domain: 'mc.example.com'

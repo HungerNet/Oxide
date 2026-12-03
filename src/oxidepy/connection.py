@@ -28,7 +28,7 @@ def validateConfiguration():
         keys = ', '.join(unset)
         config_path = settings.config_dir / 'config.yaml'
         raise CalagoAPIError(
-            f'Configuration is incomplete. Set {keys} in {config_path} before starting ServerWatcher.'
+            f'Configuration is incomplete. Set {keys} in {config_path} before starting Oxide.'
         )
 
 
@@ -37,7 +37,7 @@ def setupServer():
     panel = Panel(
         url=settings.config.panel_url,
         api_key=settings.config.panel_api_key,
-        name='ServerWatcher',
+        name='Oxide',
     )
 
     if not panel.ping():

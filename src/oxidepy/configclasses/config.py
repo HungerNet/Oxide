@@ -5,6 +5,8 @@ class GlobalConfig:
     __user_config_path__ = 'config/config.yaml'
     __default_config_path__ = 'defaultconfigs/config.yaml'
 
+    brand_name: str = 'branding.name'
+
     server_name: str = 'server.name'
     server_domain: str = 'server.domain'
     server_port: int = 'server.port'

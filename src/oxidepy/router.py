@@ -18,7 +18,7 @@ class Router:
         self.res = self.resolver.res
         self.tz = ZoneInfo(self.logging.timezone)
 
-        logger_name = self.logging.logger_name or 'ServerWatcher'
+        logger_name = self.logging.logger_name or 'Oxide'
         common_maps = [
             maps.time(self.logging.timezone),
             self.config,

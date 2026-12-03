@@ -1,4 +1,0 @@
-discord:
-  enabled: False
-  token: 'CHANGE_ME'
-  url: 'https://bot.example.com/webhook'

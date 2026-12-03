@@ -1,5 +1,5 @@
 logger:
-  name: 'ServerWatcher'
+  name: '{{brand_name}}'
   log_path: '/home/container/logs/'
 
 prefixes:

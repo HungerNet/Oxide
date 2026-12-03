@@ -3,7 +3,7 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "serverwatcher"
+name = "oxidepy"
 version = "0.0.0"
 description = "A HungerCore-powered Minecraft server automation engine."
 readme = "README.md"
@@ -45,16 +45,16 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/iFamished/ServerWatcher"
-Documentation = "https://github.com/iFamished/ServerWatcher"
-Source = "https://github.com/iFamished/ServerWatcher"
-Issues = "https://github.com/iFamished/ServerWatcher/issues"
+Homepage = "https://github.com/HungerNet/Oxide"
+Documentation = "https://github.com/HungerNet/Oxide"
+Source = "https://github.com/HungerNet/Oxide"
+Issues = "https://github.com/HungerNet/Oxide/issues"
 
 [project.scripts]
-serverwatcher = "serverwatcher.app:main"
+oxidepy = "oxidepy.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-serverwatcher = ["defaultconfigs/*.yaml"]
+oxidepy = ["defaultconfigs/*.yaml"]

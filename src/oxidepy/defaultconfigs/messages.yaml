@@ -1,44 +1,31 @@
 # ─────────────────────────────────────────────────────────────────────────────
 #                               MAP USAGE GUIDE
 # ─────────────────────────────────────────────────────────────────────────────
-# The maps below provide different kinds of placeholders.
+# Messages can use every map in the active Oxide message stack.
 #
-# 1. ColorMap  (static)
-#   Provides color codes. Syntax: <color>
-#   Examples:
-#     <red> <green> <yellow> <reset>
+# 1. Colors: <color>, where color is a static color-map key.
+#    Examples: <red> <green> <yellow> <white> <reset>
 #
-# 2. GlobalConfig  (config)
-#   Provides server-wide configuration values. Syntax: {{field}}
-#   Examples:
-#     {{server_name}}
-#     {{panel_url}}
+# 2. Server/config: {{field}}
+#    Examples: {{server_name}} {{server_domain}} {{server_port}}
+#    Brand name: {{brand_name}}
+#    CalagoAPI: {{panel_url}} {{server_id}}
+#    HungerBridge: {{bridge_url}}
 #
-# 3. MessagesConfig  (keys)
-#   Provides message templates. Syntax: {{field}}
-#   Examples:
-#     {{prefix}}
-#     {{broadcast_restart_at}}
+# 3. This messages file: {{field}} for top-level fields only.
+#    Examples: {{prefix}} {{broadcast_restart_at}}
+#    Nested YAML sections are not flattened; use the datamap fields from other configs instead.
 #
-# 4. WatcherConfig  (config)
-#   Provides thresholds, weights, and timing values. Syntax: {{field}}
-#   Examples:
-#     {{threshold_ram}}
-#     {{low_gap_minutes}}
+# 4. Evaluation and watcher values: {{field}}
+#    Examples: {{threshold_ram}} {{weight_cpu}} {{watch_interval}}
 #
-# 5. TimeMap  (dynamic)
-#   Provides live timestamps. Syntax: %field%
-# Examples:
-#   %hh%   hour (00–23)
-#   %mm%   minute (00–59)
-#   %ss%   second (00–59)
-#   %ms%   millisecond (000–999)
-#   %YYYY% year
-#   %MM%   month
-#   %DD%   day
-#   %weekday%
+# 5. Time: %field%
+#    Examples: %hh%:%mm%:%ss% %YYYY%-%MM%-%DD% %weekday%
+#
+# Template values supplied by the caller can also be used, such as:
+#    {{value}} {{threshold}} {{time}} {{metrics}} {{n}} {{s}}
 
-prefix: '<aqua>[Server Watcher]'
+prefix: '<blue>[<aqua>{{brand_name}}<blue>]'
 
 broadcast_restart_at: '{{prefix}} The server will restart at {{time}} CDT.'
 
@@ -47,8 +34,8 @@ broadcast_templates:
   seconds: '{{prefix}} <red>Restarting in {{n}} second{{s}}!'
 
 logging:
-  startup: 'ServerWatcher is running!'
-  shutdown: 'Shutting down ServerWatcher.'
+  startup: '{{brand_name}} is running!'
+  shutdown: 'Shutting down {{brand_name}}.'
   sampling_failure: 'Sampling failed - missing metrics: {{metrics}}'
   scheduled: 'Scheduling restart for {{time}}.'
   immediate_restart: 'Restarting immediately.'
@@ -72,5 +59,5 @@ reasons:
 restarts:
   restart_action_sent: 'Restart action sent. Waiting...'
   back_online: 'Server is back online!'
-  back_online_log: 'ServerWatcher successfully restarted the server.'
+  back_online_log: '{{brand_name}} successfully restarted the server.'
   failed_restart: 'Server failed to restart!'

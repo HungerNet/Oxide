@@ -1,4 +1,6 @@
 run: true
 version: '1-dev.10'
 description: |
-  Overhaul configuration
+  - Updated message configuration
+  - Fully rebranded to Oxide
+    - PyPI package name changed to `oxidepy`
