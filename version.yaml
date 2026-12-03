@@ -1,4 +1,4 @@
 run: true
 version: '1-dev.6'
 description: |
-  - Fixed automatic configuration generation
+  Fix egg

@@ -30,6 +30,8 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 
 The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout fixed, or change `GIT_BRANCH` to use another branch.
 
+`HUNGERLIB_DEV`, `MAPRES_DEV`, and `C2E_DEV` each upgrade their package to the latest prerelease with `uv` on every startup; C2E is optional and is not required by ServerWatcher itself. Choose the ServerWatcher source branch with `GIT_BRANCH`.
+
 The YAML files in `src/serverwatcher/defaultconfigs/` are the canonical packaged defaults. MapRes copies each one into `/home/container/config/` on first startup; edit these runtime files, which are not committed as a second source of defaults. `config.yaml` contains server/API and logging settings; `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their corresponding settings. `SERVERWATCHER_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook

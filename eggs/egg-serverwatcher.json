@@ -6,13 +6,13 @@
     "exported_at": "2026-12-03T00:00:00+00:00",
     "name": "ServerWatcher",
     "author": "me@ifamished.com",
-    "description": "Checks out ServerWatcher from Git, resolves its Python environment with uv, and runs its server watcher service.",
+    "description": "Checks out ServerWatcher from Git, resolves its Python environment with uv, and supports opt-in prerelease dependencies.",
     "features": [],
     "docker_images": {
         "Python 3.14": "ghcr.io/red-shadows-rs/pterodactyl-containers/python:v3.14"
     },
     "file_denylist": [],
-    "startup": "cd /home/container && export PATH=\"/home/container/.local/bin:$PATH\" && if [[ -d /home/container/.git ]]; then APP_DIR=/home/container; elif [[ -d /home/container/ServerWatcher/.git ]]; then APP_DIR=/home/container/ServerWatcher; else APP_DIR=$(find /home/container -mindepth 2 -maxdepth 3 -type d -name .git -printf '%h\\n' 2>/dev/null | head -n 1); if [[ -z \"$APP_DIR\" ]]; then echo '[start] No ServerWatcher repository checkout found; run the egg installer again or reinstall the server' >&2; exit 1; fi; fi && cd \"$APP_DIR\" && if [[ \"${AUTO_UPDATE:-1}\" == \"1\" ]] && [[ -d .git ]]; then git pull --ff-only origin \"${GIT_BRANCH:-main}\" || echo '[start] git pull failed; starting the current checkout' >&2; fi && export UV_CACHE_DIR=/home/container/.cache/uv && export UV_PYTHON_DOWNLOADS=never && export UV_PROJECT_ENVIRONMENT=/home/container/.venv && uv sync --no-dev --python \"$(command -v python3)\" && exec uv run --no-sync serverwatcher",
+    "startup": "cd /home/container && export PATH=\"/home/container/.local/bin:$PATH\" && if [[ -d /home/container/.git ]]; then APP_DIR=/home/container; elif [[ -d /home/container/ServerWatcher/.git ]]; then APP_DIR=/home/container/ServerWatcher; else APP_DIR=$(find /home/container -mindepth 2 -maxdepth 3 -type d -name .git -printf '%h\\n' 2>/dev/null | head -n 1); if [[ -z \"$APP_DIR\" ]]; then echo '[start] No ServerWatcher repository checkout found; run the egg installer again or reinstall the server' >&2; exit 1; fi; fi && cd \"$APP_DIR\" && if [[ \"${AUTO_UPDATE:-1}\" == \"1\" ]] && [[ -d .git ]]; then git pull --ff-only origin \"${GIT_BRANCH:-main}\" || echo '[start] git pull failed; starting the current checkout' >&2; fi && export UV_CACHE_DIR=/home/container/.cache/uv && export UV_PYTHON_DOWNLOADS=never && export UV_PROJECT_ENVIRONMENT=/home/container/.venv && uv sync --no-dev --python \"$(command -v python3)\" && if [[ \"${HUNGERLIB_DEV:-0}\" == \"1\" ]]; then uv pip install --python \"$UV_PROJECT_ENVIRONMENT/bin/python\" --upgrade --prerelease allow hungercore; fi && if [[ \"${MAPRES_DEV:-0}\" == \"1\" ]]; then uv pip install --python \"$UV_PROJECT_ENVIRONMENT/bin/python\" --upgrade --prerelease allow mapres; fi && if [[ \"${C2E_DEV:-0}\" == \"1\" ]]; then uv pip install --python \"$UV_PROJECT_ENVIRONMENT/bin/python\" --upgrade --prerelease allow C2E; fi && exec uv run --no-sync serverwatcher",
     "config": {
         "files": "{}",
         "startup": "{\r\n    \"done\": \"ServerWatcher is running!\"\r\n}",
@@ -27,6 +27,36 @@
         }
     },
     "variables": [
+        {
+            "name": "HungerCore dev",
+            "description": "Upgrade HungerCore to the latest prerelease with uv on each startup.",
+            "env_variable": "HUNGERLIB_DEV",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "MapRes dev",
+            "description": "Upgrade MapRes to the latest prerelease with uv on each startup.",
+            "env_variable": "MAPRES_DEV",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "C2E dev",
+            "description": "Install or upgrade C2E to the latest prerelease with uv on each startup.",
+            "env_variable": "C2E_DEV",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
         {
             "name": "Git Branch",
             "description": "Branch to install and optionally auto-update.",
