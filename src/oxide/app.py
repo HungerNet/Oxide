@@ -78,6 +78,7 @@ class Oxide:
         try:
             self.startup()
             self.router.info('Oxide is running!')
+            self.notifyWebhook('oxide_started')
             if settings.logging.enable_terminal_clearing:
                 utils.clear()
         except CalagoAPIError as error:
