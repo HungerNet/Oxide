@@ -2,6 +2,7 @@ import time
 import logging
 
 from calagoapi.utils.exceptions import CalagoAPIError
+from hungercore import utils
 from hungercore.webhook import WebhookClient
 
 from .connection import setupServer
@@ -75,6 +76,9 @@ class ServerWatcher:
 
     def run(self):
         try:
+            if settings.logging.enable_terminal_clearing:
+                utils.clear()
+
             self.startup()
         except CalagoAPIError as error:
             logger.error('ServerWatcher startup failed: %s', error)
