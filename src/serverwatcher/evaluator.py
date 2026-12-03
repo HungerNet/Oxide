@@ -1,6 +1,12 @@
+from mapres import MapResolver
+
+
 class Evaluator:
-    def __init__(self, config):
+    def __init__(self, config, messages):
         self.config = config
+        self.messages = messages
+        self.resolver = MapResolver()
+        self.resolver.layers.add_layer(messages)
 
     def evaluate(self, metrics):
         score = 0
@@ -15,7 +21,11 @@ class Evaluator:
             bad = value > threshold if compare == '>' else value < threshold
             if bad:
                 score += weight
-                reasons.append(f'{name}: {value} exceeded its threshold of {threshold}')
+                template = getattr(self.messages, f'reason_{name}')
+                reasons.append(self.resolver.res(
+                    template,
+                    extra_maps={'value': value, 'threshold': threshold},
+                ))
 
         check('ram', metrics['ram_gib'], self.config.threshold_ram, self.config.weight_ram, '>')
         check('cpu', metrics['cpu_percent'], self.config.threshold_cpu, self.config.weight_cpu, '>')

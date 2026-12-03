@@ -33,6 +33,9 @@ class Router:
             name=logger_name,
             Servers=servers,
             log_path=self.logging.log_path,
+            info_prefix=self.logging.info_prefix,
+            warn_prefix=self.logging.warn_prefix,
+            error_prefix=self.logging.error_prefix,
             common_maps=common_maps,
             origin_maps=[maps.ascii_colors],
             destination_maps=[maps.ascii_colors],
@@ -45,13 +48,13 @@ class Router:
 
         self.router.registerLevel(
             name='debug',
-            prefix='<aqua>[%hh%:%mm%:%ss%] [DEBUG]: ',
+            prefix=self.logging.debug_prefix,
             file_method='debug',
             routes=['origin'],
         )
         self.router.registerLevel(
             name='fatal',
-            prefix='<dark_red>[%hh%:%mm%:%ss%] [FATAL]: ',
+            prefix=self.logging.fatal_prefix,
             file_method='fatal',
             routes=['origin'],
         )

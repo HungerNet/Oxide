@@ -22,7 +22,7 @@ class ServerWatcher:
         self.server = None
         self.router = None
         self.fetcher = None
-        self.evaluator = Evaluator(settings.evaluation)
+        self.evaluator = Evaluator(settings.evaluation, settings.messages)
         self.action = None
         self.webhook = None
         if settings.config.bot_webhook_enabled:
@@ -96,7 +96,7 @@ class ServerWatcher:
                 missing = [name for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
                            if metrics[name] is None]
                 if missing:
-                    self.router.error('Sampling failed - missing metrics: ' + ', '.join(missing))
+                    self.router.error(settings.messages.sampling_failure, metrics=', '.join(missing))
                     self.notifyWebhook('sampling_fail')
                     time.sleep(settings.watcher.watch_interval)
                     continue
@@ -116,7 +116,10 @@ class ServerWatcher:
             self.notifyWebhook('unexpectedError', error=str(error))
             raise
         except KeyboardInterrupt:
-            self.router.info(settings.messages.shutdown)
+            if settings.logging.handle_keyboard_interrupt:
+                self.router.info(settings.messages.shutdown)
+            else:
+                raise
         finally:
             if self.server is not None:
                 self.server.closeBridge()

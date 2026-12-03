@@ -1,0 +1,16 @@
+logger:
+  name: 'ServerWatcher'
+  log_path: '/home/container/logs/'
+
+prefixes:
+  info: '<white>[%hh%:%mm%:%ss%] [INFO]: '
+  warn: '<yellow>[%hh%:%mm%:%ss%] [WARN]: '
+  error: '<red>[%hh%:%mm%:%ss%] [ERROR]: '
+  debug: '<aqua>[%hh%:%mm%:%ss%] [DEBUG]: '
+  fatal: '<dark_red>[%hh%:%mm%:%ss%] [FATAL]: '
+
+terminal:
+  enable_clearing: True
+  handle_keyboard_interrupt: True
+
+timezone: 'America/Chicago'

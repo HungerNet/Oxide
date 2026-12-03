@@ -28,15 +28,15 @@ class ActionPerformer:
             return self.scheduleRestart(minutes)
 
         if action == 'none':
-            self.router.info('The server does not need to restart.')
+            self.router.info(self.router.messages.no_restart)
             return True
 
         raise ValueError('Unknown action: ' + str(action))
 
     def restartNow(self):
-        self.router.info('Restarting immediately.')
+        self.router.info(self.router.messages.immediate_restart)
         self.server.restart()
-        self.router.info('Restart action sent. Waiting...')
+        self.router.info(self.router.messages.restart_action_sent)
         self.notifyWebhook('restartActionSent')
 
         time.sleep(self.config.restart_wait_seconds)
@@ -49,12 +49,12 @@ class ActionPerformer:
                 timeout=self.config.restart_timeout,
                 interval=self.config.restart_online_interval,
             ):
-                self.router.info('Server is back online.')
-                self.router.destination('ServerWatcher successfully restarted the server.')
+                self.router.info(self.router.messages.server_back_online)
+                self.router.destination(self.router.messages.server_back_online_log)
                 self.notifyWebhook('serverBackOnline')
                 return True
 
-        self.router.error('Server failed to restart.')
+        self.router.error(self.router.messages.server_failed_restart)
         self.notifyWebhook('serverFailedRestart')
         return False
 
@@ -74,8 +74,8 @@ class ActionPerformer:
                 target = target + timedelta(minutes=snap_step)
 
         time_string = target.strftime('%I:%M %p')
-        self.router.info('Scheduling restart for ' + time_string)
-        self.router.broadcast('[Server Watcher] The server will restart at ' + time_string)
+        self.router.info(self.router.messages.scheduled, time=time_string)
+        self.router.broadcast(self.router.messages.broadcast_restart_at, time=time_string)
         self.notifyWebhook('restartScheduled', time=time_string)
 
         announced_minutes = set()
@@ -88,16 +88,16 @@ class ActionPerformer:
             remaining_minutes = remaining_seconds // 60
             if remaining_minutes in self.config.snap_minutes and remaining_minutes not in announced_minutes:
                 plural = '' if remaining_minutes == 1 else 's'
-                message = f'[Server Watcher] Restart in {remaining_minutes} minute{plural}!'
-                self.router.broadcast(message)
-                self.router.origin(message)
+                message = self.router.messages.minute_template
+                self.router.broadcast(message, n=remaining_minutes, s=plural)
+                self.router.origin(message, n=remaining_minutes, s=plural)
                 announced_minutes.add(remaining_minutes)
 
             if remaining_seconds <= 10 and remaining_seconds > 0 and remaining_seconds not in announced_seconds:
                 plural = '' if remaining_seconds == 1 else 's'
-                message = f'[Server Watcher] Restarting in {remaining_seconds} second{plural}!'
-                self.router.broadcast(message)
-                self.router.origin(message)
+                message = self.router.messages.second_template
+                self.router.broadcast(message, n=remaining_seconds, s=plural)
+                self.router.origin(message, n=remaining_seconds, s=plural)
                 announced_seconds.add(remaining_seconds)
 
             time.sleep(1)

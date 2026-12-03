@@ -9,8 +9,7 @@ thresholds:
   uptime: 12        # minutes
   min_uptime: 30    # do not restart if uptime < 30 minutes
 
-  players: 0        # optional
-  max_players: 0    # usually unused
+  players: 0
 
   tps: 19.5
   tps_1m: 19.5
@@ -31,7 +30,6 @@ weights:
   uptime: 1
 
   players: 1
-  max_players: 0
 
   tps: 3
   tps_1m: 1

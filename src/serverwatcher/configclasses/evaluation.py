@@ -17,7 +17,6 @@ class EvaluatorConfig:
     threshold_min_uptime: float = 'thresholds.min_uptime'
 
     threshold_players: int = 'thresholds.players'
-    threshold_max_players: int = 'thresholds.max_players'
 
     threshold_tps: float = 'thresholds.tps'
     threshold_tps_1m: float = 'thresholds.tps_1m'
@@ -38,7 +37,6 @@ class EvaluatorConfig:
     weight_uptime: int = 'weights.uptime'
 
     weight_players: int = 'weights.players'
-    weight_max_players: int = 'weights.max_players'
 
     weight_tps: int = 'weights.tps'
     weight_tps_1m: int = 'weights.tps_1m'

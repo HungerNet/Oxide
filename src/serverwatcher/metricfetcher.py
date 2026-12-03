@@ -47,10 +47,8 @@ class MetricFetcher:
         player_stats = self._get(self.server.bridge.getPlayerStats)
         if player_stats:
             players = player_stats.get('count')
-            max_players = player_stats.get('max')
         else:
             players = None
-            max_players = None
 
         tps_stats = self._get(self.server.bridge.getTPSStats)
         if tps_stats:
@@ -75,7 +73,6 @@ class MetricFetcher:
             'uptime_seconds': uptime_seconds,
 
             'players': players,
-            'max_players': max_players,
 
             'tps': tps,
             'tps_1m': tps_1m,

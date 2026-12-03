@@ -39,7 +39,6 @@
 #   %weekday%
 
 prefix: '<aqua>[Server Watcher]'
-bullet: '-'
 
 broadcast_restart_at: '{{prefix}} The server will restart at {{time}} CDT.'
 
@@ -47,36 +46,28 @@ broadcast_templates:
   minutes: '{{prefix}} Restart in {{n}} minute{{s}}!'
   seconds: '{{prefix}} <red>Restarting in {{n}} second{{s}}!'
 
-broadcast_minutes: {}
-broadcast_seconds: {}
-
 logging:
   startup: 'ServerWatcher is running!'
-  status_check: 'Checking server status...'
-  validation_fail: 'Validation FAILED.'
-  validation_ok: 'All validation checks succeeded.'
-  sampling_start: 'Starting sampling process. This should take about {{duration}} seconds...'
   shutdown: 'Shutting down ServerWatcher.'
+  sampling_failure: 'Sampling failed - missing metrics: {{metrics}}'
+  scheduled: 'Scheduling restart for {{time}}.'
   immediate_restart: 'Restarting immediately.'
   no_restart: 'The server does not need to restart.'
-  scheduled: 'Restart needed, but anti-restart factors outweigh it.'
-  gap_low: 'Gap {{gap}}. Scheduling restart in 2 hours.'
-  gap_high: 'Gap {{gap}}. Scheduling restart in 1 hour.'
 
 reasons:
-  pro_splash: 'PRO-RESTART REASONS:'
-  anti_splash: 'ANTI-RESTART REASONS:'
-
-  restart_soon: 'The server is set to restart soon'
-  ram: 'RAM usage ({{ram}}) is higher than {{threshold}} GB'
-  cpu: 'CPU usage ({{cpu}}) is higher than {{threshold}}%'
-  uptime: 'Uptime {{uptime}} exceeds {{threshold}}h'
-  tps: 'TPS {{tps}} is lower than {{threshold}}'
-  low_uptime: 'Uptime {{uptime}} is shorter than 30m'
-  players: 'There {{verb}} {{count}} {{plural}} online'         # produces: 'There are 2 players online' or 'There is 1 player online'
-
-  pro_restart_number: 'Pro-restart: '
-  anti_restart_number: 'Anti-restart:'
+  ram: 'ram: {{value}} exceeded its threshold of {{threshold}} GiB'
+  cpu: 'cpu: {{value}} exceeded its threshold of {{threshold}}%'
+  uptime: 'uptime: {{value}} fell below its threshold of {{threshold}} minutes'
+  players: 'players: {{value}} exceeded its threshold of {{threshold}}'
+  tps: 'tps: {{value}} fell below its threshold of {{threshold}}'
+  tps_1m: 'tps_1m: {{value}} fell below its threshold of {{threshold}}'
+  tps_5m: 'tps_5m: {{value}} fell below its threshold of {{threshold}}'
+  tps_15m: 'tps_15m: {{value}} fell below its threshold of {{threshold}}'
+  mspt: 'mspt: {{value}} exceeded its threshold of {{threshold}} ms'
+  loaded_chunks: 'loaded_chunks: {{value}} exceeded its threshold of {{threshold}}'
+  loaded_entities: 'loaded_entities: {{value}} exceeded its threshold of {{threshold}}'
+  gc_pause_ms: 'gc_pause_ms: {{value}} exceeded its threshold of {{threshold}} ms'
+  thread_peak: 'thread_peak: {{value}} exceeded its threshold of {{threshold}}'
 
 restarts:
   restart_action_sent: 'Restart action sent. Waiting...'
