@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.10'
+version: '1-dev.11'
 description: |
   - Updated message configuration
   - Fully rebranded to Oxide
