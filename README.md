@@ -32,7 +32,7 @@ The egg defaults to the `main` branch and enables startup auto-updates. Set `AUT
 
 `HUNGERLIB_DEV`, `MAPRES_DEV`, and `C2E_DEV` each upgrade their package to the latest prerelease with `uv` on every startup; C2E is optional and is not required by Oxide itself. Choose the Oxide source branch with `GIT_BRANCH`.
 
-The YAML files in `src/oxidepy/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their matching settings. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
+The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their matching settings. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook
 Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:

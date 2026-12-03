@@ -3,11 +3,11 @@ from pathlib import Path
 
 from mapres import loadConfig
 
-from oxidepy.configclasses.config import GlobalConfig
-from oxidepy.configclasses.evaluation import EvaluatorConfig
-from oxidepy.configclasses.logging import LoggingConfig
-from oxidepy.configclasses.messages import MessagesConfig
-from oxidepy.configclasses.watcher import WatcherConfig
+from oxide.configclasses.config import GlobalConfig
+from oxide.configclasses.evaluation import EvaluatorConfig
+from oxide.configclasses.logging import LoggingConfig
+from oxide.configclasses.messages import MessagesConfig
+from oxide.configclasses.watcher import WatcherConfig
 
 
 class SettingsManager:
