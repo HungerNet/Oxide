@@ -75,12 +75,11 @@ class Oxide:
         return 'schedule_restart', settings.watcher.high_gap_minutes
 
     def run(self):
-        self.router.info('Oxide is running!')
         try:
+            self.startup()
+            self.router.info('Oxide is running!')
             if settings.logging.enable_terminal_clearing:
                 utils.clear()
-
-            self.startup()
         except CalagoAPIError as error:
             logger.error('Oxide startup failed: %s', error)
             logger.error('Update the required values in %s/config.yaml and restart.', settings.config_dir)
