@@ -75,6 +75,7 @@ class Oxide:
         return 'schedule_restart', settings.watcher.high_gap_minutes
 
     def run(self):
+        self.router.info('Oxide is running!')
         try:
             if settings.logging.enable_terminal_clearing:
                 utils.clear()
