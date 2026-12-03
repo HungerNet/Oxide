@@ -24,13 +24,13 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 ## Installation
 - Import the [ServerWatcher Pterodactyl egg](https://github.com/HungerNet/ServerWatcher/blob/main/eggs/egg-serverwatcher.json) into your panel and create a server with Python 3.14.
 - Run the installer. It checks out the configured Git branch and installs `uv`; Python dependencies are synced on startup.
-- Start the server once to generate the runtime YAML files in `config/`. Set the required panel/server credentials in `config/config.yaml`, then restart.
+- Start the server once to generate the runtime YAML files in `/home/container/config/`. Set the required panel/server credentials in `/home/container/config/config.yaml`, then restart.
 - Missing runtime files are copied from packaged defaults without overwriting existing files. The example panel and API credentials are placeholders, so valid credentials are required before the watcher can connect.
 - Subsequent starts update the checkout when `AUTO_UPDATE` is enabled, sync the Python environment, and run ServerWatcher.
 
 The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout fixed, or change `GIT_BRANCH` to use another branch.
 
-The YAML files in `src/serverwatcher/defaultconfigs/` are the canonical packaged defaults. MapRes copies each one into the ignored runtime `config/` directory on first startup; edit the runtime files, which are never committed as a second source of defaults. `config/config.yaml` contains server/API and logging settings; `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their corresponding settings.
+The YAML files in `src/serverwatcher/defaultconfigs/` are the canonical packaged defaults. MapRes copies each one into `/home/container/config/` on first startup; edit these runtime files, which are not committed as a second source of defaults. `config.yaml` contains server/API and logging settings; `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their corresponding settings. `SERVERWATCHER_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook
 Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:

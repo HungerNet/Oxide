@@ -1,6 +1,7 @@
 import time
 import logging
 
+from calagoapi.utils.exceptions import CalagoAPIError
 from hungercore.webhook import WebhookClient
 
 from .connection import setupServer
@@ -73,7 +74,12 @@ class ServerWatcher:
         return 'schedule_restart', settings.watcher.high_gap_minutes
 
     def run(self):
-        self.startup()
+        try:
+            self.startup()
+        except CalagoAPIError as error:
+            logger.error('ServerWatcher startup failed: %s', error)
+            logger.error('Update the required values in %s/config.yaml and restart.', settings.config_dir)
+            raise SystemExit(1) from None
 
         try:
             while True:
