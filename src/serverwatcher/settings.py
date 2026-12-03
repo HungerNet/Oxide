@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from mapres import loadConfig
 
 from serverwatcher.configclasses.config import GlobalConfig
@@ -11,11 +9,10 @@ from serverwatcher.configclasses.watcher import WatcherConfig
 
 class SettingsManager:
     def __init__(self):
-        Path('config').mkdir(parents=True, exist_ok=True)
-        self.config = loadConfig(GlobalConfig, write_default=False)
-        self.evaluation = loadConfig(EvaluatorConfig, write_default=False)
-        self.logging = loadConfig(LoggingConfig, write_default=False)
-        self.messages = loadConfig(MessagesConfig, write_default=False)
-        self.watcher = loadConfig(WatcherConfig, write_default=False)
+        self.config = loadConfig(GlobalConfig)
+        self.evaluation = loadConfig(EvaluatorConfig)
+        self.logging = loadConfig(LoggingConfig)
+        self.messages = loadConfig(MessagesConfig)
+        self.watcher = loadConfig(WatcherConfig)
 
 settings = SettingsManager()
