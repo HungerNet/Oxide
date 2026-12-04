@@ -63,7 +63,10 @@ class Router:
         self.warn = self.router.warn
         self.error = self.router.error
         self.fatal = self.router.fatal
-        self.debug = self.router.debug
         self.broadcast = self.router.broadcast
         self.origin = self.router.origin
         self.destination = self.router.destination
+
+    def debug(self, text, **context):
+        if self.logging.debug:
+            self.router.debug(text, **context)

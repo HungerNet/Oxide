@@ -75,24 +75,27 @@ class Oxide:
         return 'schedule_restart', settings.watcher.high_gap_minutes
 
     def run(self):
+        print('Oxide is running!')
+        if settings.logging.enable_terminal_clearing:
+            utils.clear()
+
         try:
             self.startup()
-            self.router.info('Oxide is running!')
             self.notifyWebhook('oxide_started')
-            if settings.logging.enable_terminal_clearing:
-                utils.clear()
         except CalagoAPIError as error:
-            logger.error('Oxide startup failed: %s', error)
+            logger.fatal('Oxide startup failed: %s', error)
             logger.error('Update the required values in %s/config.yaml and restart.', settings.config_dir)
             raise SystemExit(1) from None
 
         try:
             while True:
+                self.router.debug('Collecting server metrics.')
                 metrics = self.fetcher.snapshot(
                     duration=settings.evaluation.sample_duration,
                     interval=settings.evaluation.sample_interval,
                     drop_outliers=settings.evaluation.sample_outlier_drop,
                 )
+                self.router.debug(f'Metrics snapshot: {metrics!r}')
 
                 missing = [name for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
                            if metrics[name] is None]
@@ -103,6 +106,7 @@ class Oxide:
                     continue
 
                 result = self.evaluator.evaluate(metrics)
+                self.router.debug(f'Evaluation result: {result!r}')
 
                 if result['reasons']:
                     self.router.warn('Evaluation flags:')
@@ -110,17 +114,16 @@ class Oxide:
                         self.router.warn('- ' + reason)
 
                 action, minutes = self.decideAction(result, metrics)
+                self.router.debug(f'Selected action: {action!r}; delay: {minutes!r}')
                 self.action.perform(action, minutes=minutes)
 
                 time.sleep(settings.watcher.watch_interval)
         except Exception as error:
             self.notifyWebhook('unexpectedError', error=str(error))
+            self.router.fatal(f'Oxide stopped after an unexpected error: {error}')
             raise
         except KeyboardInterrupt:
-            if settings.logging.handle_keyboard_interrupt:
-                self.router.info(settings.messages.shutdown)
-            else:
-                raise
+            self.router.info(settings.messages.shutdown)
         finally:
             if self.server is not None:
                 self.server.closeBridge()

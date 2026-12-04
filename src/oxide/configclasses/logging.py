@@ -15,6 +15,6 @@ class LoggingConfig:
     fatal_prefix: str = 'prefixes.fatal'
 
     enable_terminal_clearing: bool = 'terminal.enable_clearing'
-    handle_keyboard_interrupt: bool = 'terminal.handle_keyboard_interrupt'
 
     timezone: str = 'timezone'
+    debug: bool = 'debug'

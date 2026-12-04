@@ -11,6 +11,7 @@ prefixes:
 
 terminal:
   enable_clearing: True
-  handle_keyboard_interrupt: True
 
 timezone: 'America/Chicago'
+
+debug: False

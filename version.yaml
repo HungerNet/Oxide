@@ -1,4 +1,6 @@
 run: true
 version: '1-dev.16'
 description: |
-  Added a notify webhook event when successfully connecting to the server
+  - Removed `handle_keyboard_interrupt` setting from logging configuration, on by default now
+  - Fixed the egg's startup command to correctly accept `^C` sigint
+  - Fixed terminal clearing
