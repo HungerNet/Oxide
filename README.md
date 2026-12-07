@@ -105,3 +105,7 @@ Each breached metric adds its configured weight to the evaluation score. Metrics
 Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `watch_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers, and older profiles that omit them use these defaults.
 
 After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, no players online allows an immediate restart, and otherwise the score selects the scheduled delay (`low_gap_minutes` or `high_gap_minutes`).
+
+## String Transforms in Messages
+
+Oxide registers MapRes's string map for message and logging templates. Use `{{strings.upper(oxide_id)}}` or the short alias `{{upper(oxide_id)}}`; the argument is a key or dotted path resolved from the active maps. Available transforms are `upper`, `lower`, `title`, `capitalize`, and `trim`.

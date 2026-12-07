@@ -34,6 +34,7 @@ class Router:
             server_context,
             evaluation_profile,
             maps.time(self.logging.timezone),
+            maps.strings,
             self.config,
             self.logging,
             self.messages,

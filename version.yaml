@@ -1,7 +1,4 @@
 run: true
 version: '1-dev.20'
 description: |
-  - Require configurable consecutive unhealthy evaluations before restart actions.
-  - Group TPS windows for scoring and suppress flags for zero-weight metrics.
-  - Recheck health during scheduled restarts and cancel after consecutive recovery.
-  - Notify HungerNet Bot when a recovered server cancels its scheduled restart.
+  Expose MapRes string transforms in logging and message templates
