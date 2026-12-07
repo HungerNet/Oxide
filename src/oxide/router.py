@@ -2,9 +2,16 @@ from zoneinfo import ZoneInfo
 
 from calagoapi_minecraft import MinecraftServer
 from hungercore import MessageRouter
-from mapres import MapResolver, maps
+from mapres import MapResolver, datamap, maps
 
 from .settings import settings
+
+
+@datamap.braces
+class _ServerContext:
+    display_name: str = 'Oxide'
+    oxide_id: str = 'unknown'
+
 
 class Router:
     def __init__(self, server: MinecraftServer, server_config=None, evaluation_profile=None):
@@ -19,13 +26,13 @@ class Router:
         self.tz = ZoneInfo(self.logging.timezone)
 
         logger_name = self.logging.logger_name or 'Oxide'
-        server_context = {
-            'display_name': getattr(server_config, 'display_name', 'Oxide'),
-            'oxide_id': getattr(server_config, 'oxide_id', 'unknown'),
-        }
+        server_context = _ServerContext(
+            display_name=getattr(server_config, 'display_name', 'Oxide'),
+            oxide_id=getattr(server_config, 'oxide_id', 'unknown'),
+        )
         common_maps = [
             server_context,
-            evaluation_profile.as_map() if evaluation_profile is not None else {},
+            evaluation_profile,
             maps.time(self.logging.timezone),
             self.config,
             self.logging,
@@ -33,6 +40,7 @@ class Router:
             self.evaluation,
             self.watcher,
         ]
+        common_maps = [map_ for map_ in common_maps if map_ is not None]
         servers = [server]
 
         self.router = MessageRouter(

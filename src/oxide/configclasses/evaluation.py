@@ -3,7 +3,7 @@ import re
 from copy import deepcopy
 from collections.abc import Mapping
 
-from mapres import datamap
+from mapres import datamap, syntax
 
 
 @datamap.braces.config(recursive=True)
@@ -16,6 +16,8 @@ class EvaluationConfig:
 
 @dataclass
 class EvaluationProfile:
+    __syntax__ = syntax.braces
+
     id: str = 'default'
 
     sample_duration: float | int = 5.0
