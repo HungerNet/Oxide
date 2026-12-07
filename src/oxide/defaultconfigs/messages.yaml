@@ -51,8 +51,8 @@ logging:
 
 reasons:
   ram: 'RAM: {{round(value, 1)}} exceeded its threshold of {{round(threshold, 1)}} GiB'
-  cpu: 'CPU: {{round(value, 1)}} exceeded its threshold of {{round(threshold, 1)}}%'
-  uptime: 'Uptime: {{round(value, 1)}} fell below its threshold of {{round(threshold, 1)}} minutes'
+  cpu: 'CPU: {{round(value, 1, True)}} exceeded its threshold of {{round(threshold, 1, True)}}%'
+  uptime: 'Uptime: {{round(value, 1, True)}} fell below its threshold of {{round(threshold, 1, True)}} minutes'
   players: 'Players: {{round(value, 1)}} exceeded its threshold of {{round(threshold, 1)}}'
   tps: 'TPS: {{round(value, 1)}} fell below its threshold of {{round(threshold, 1)}}'
   tps_1m: 'TPS (1m): {{round(value, 1)}} fell below its threshold of {{round(threshold, 1)}}'
