@@ -27,6 +27,7 @@ class OxideServerInstance:
         self.profile = settings.evaluation_profiles[server_config.evaluation_profile]
         self.evaluator = Evaluator(self.profile, settings.messages)
         self.action = None
+        self.consecutive_failures = 0
 
     async def notifyWebhook(self, event, **context):
         if self.webhook is None:
@@ -80,6 +81,41 @@ class OxideServerInstance:
             return 'schedule_restart', self.profile.low_gap_minutes
         return 'schedule_restart', self.profile.high_gap_minutes
 
+    def _has_sustained_failure(self, result):
+        if result['score'] > 0:
+            self.consecutive_failures += 1
+        else:
+            self.consecutive_failures = 0
+        return self.consecutive_failures >= self.profile.restart_unhealthy_evaluations
+
+    async def _sample_evaluation(self):
+        self.router.debug('Collecting server metrics.')
+        metrics = await asyncio.to_thread(
+            self.fetcher.snapshot,
+            duration=self.profile.sample_duration,
+            interval=self.profile.sample_interval,
+            drop_outliers=self.profile.sample_outlier_drop,
+        )
+        self.router.debug(f'Metrics snapshot: {metrics!r}')
+
+        missing = [
+            name
+            for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
+            if metrics[name] is None
+        ]
+        if missing:
+            self.router.error(settings.messages.sampling_failure, metrics=', '.join(missing))
+            await self.notifyWebhook('sampling_fail')
+            return None
+
+        result = self.evaluator.evaluate(metrics)
+        self.router.debug(f'Evaluation result: {result!r}')
+        if result['reasons']:
+            self.router.warn('Evaluation flags:')
+            for reason in result['reasons']:
+                self.router.warn('- ' + reason)
+        return metrics, result
+
     async def run(self):
         try:
             await self.startup()
@@ -90,36 +126,50 @@ class OxideServerInstance:
 
         try:
             while True:
-                self.router.debug('Collecting server metrics.')
-                metrics = await asyncio.to_thread(
-                    self.fetcher.snapshot,
-                    duration=self.profile.sample_duration,
-                    interval=self.profile.sample_interval,
-                    drop_outliers=self.profile.sample_outlier_drop,
-                )
-                self.router.debug(f'Metrics snapshot: {metrics!r}')
-
-                missing = [
-                    name
-                    for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
-                    if metrics[name] is None
-                ]
-                if missing:
-                    self.router.error(settings.messages.sampling_failure, metrics=', '.join(missing))
-                    await self.notifyWebhook('sampling_fail')
+                evaluation = await self._sample_evaluation()
+                if evaluation is None:
+                    self.consecutive_failures = 0
                     await asyncio.sleep(self.profile.watch_interval)
                     continue
 
-                result = self.evaluator.evaluate(metrics)
-                self.router.debug(f'Evaluation result: {result!r}')
-                if result['reasons']:
-                    self.router.warn('Evaluation flags:')
-                    for reason in result['reasons']:
-                        self.router.warn('- ' + reason)
+                metrics, result = evaluation
+                if result['score'] > 0 and not self._has_sustained_failure(result):
+                    self.router.debug(
+                        f'Restart condition confirmed on {self.consecutive_failures} of '
+                        f'{self.profile.restart_unhealthy_evaluations} consecutive evaluations.'
+                    )
+                    await asyncio.sleep(self.profile.watch_interval)
+                    continue
+                if result['score'] == 0:
+                    self._has_sustained_failure(result)
 
                 action, minutes = self.decideAction(result, metrics)
                 self.router.debug(f'Selected action: {action!r}; delay: {minutes!r}')
-                await self.action.perform(action, minutes=minutes)
+                if action == 'schedule_restart':
+                    recovery_evaluations = 0
+
+                    async def recovery_check():
+                        nonlocal recovery_evaluations
+                        evaluation = await self._sample_evaluation()
+                        if evaluation is None:
+                            recovery_evaluations = 0
+                            return False
+                        _, recovery_result = evaluation
+                        if recovery_result['score'] == 0:
+                            recovery_evaluations += 1
+                        else:
+                            recovery_evaluations = 0
+                        return recovery_evaluations >= self.profile.restart_recovery_evaluations
+
+                    await self.action.perform(
+                        action,
+                        minutes=minutes,
+                        recovery_check=recovery_check,
+                        recovery_interval=self.profile.watch_interval,
+                    )
+                    self.consecutive_failures = 0
+                else:
+                    await self.action.perform(action, minutes=minutes)
                 await asyncio.sleep(self.profile.watch_interval)
         except asyncio.CancelledError:
             raise

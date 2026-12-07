@@ -73,6 +73,49 @@ def testProfileInheritanceOverridesOnlyNamedValues():
     assert profiles['conservative'].threshold_ram == 6.0
 
 
+def testRestartConfirmationSettingsDefaultAndCanBeOverridden():
+    profiles = resolve_evaluation_profiles([
+        complete_profile(),
+        {
+            'id': 'conservative',
+            'extends': 'default',
+            'restart': {
+                'unhealthy_evaluations': 3,
+                'recovery_evaluations': 4,
+            },
+        },
+    ])
+
+    assert profiles['default'].restart_unhealthy_evaluations == 2
+    assert profiles['default'].restart_recovery_evaluations == 2
+    assert profiles['conservative'].restart_unhealthy_evaluations == 3
+    assert profiles['conservative'].restart_recovery_evaluations == 4
+
+
+def testRestartConfirmationSettingsMustBePositive():
+    profile = complete_profile()
+    profile['restart']['unhealthy_evaluations'] = 0
+
+    try:
+        resolve_evaluation_profiles([profile])
+    except ValueError as exc:
+        assert 'must be at least 1' in str(exc)
+    else:
+        raise AssertionError('Zero restart confirmation checks should fail')
+
+
+def testWeightsCannotBeNegative():
+    profile = complete_profile()
+    profile['weights']['loaded_chunks'] = -1
+
+    try:
+        resolve_evaluation_profiles([profile])
+    except ValueError as exc:
+        assert 'must be non-negative' in str(exc)
+    else:
+        raise AssertionError('Negative evaluation weights should fail')
+
+
 def testMissingDefaultProfileFails():
     try:
         resolve_evaluation_profiles([complete_profile('conservative')])

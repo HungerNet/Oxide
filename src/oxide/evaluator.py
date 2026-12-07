@@ -12,20 +12,22 @@ class Evaluator:
         score = 0
         reasons = []
 
-        def check(name, value, threshold, weight, compare='>'):
+        def check(name, value, threshold, weight, compare='>', *, count_weight=True):
             nonlocal score
 
-            if value is None:
-                return
+            if value is None or weight <= 0:
+                return False
 
             bad = value > threshold if compare == '>' else value < threshold
             if bad:
-                score += weight
+                if count_weight:
+                    score += weight
                 template = getattr(self.messages, f'reason_{name}')
                 reasons.append(self.resolver.res(
                     template,
                     extra_maps={'value': value, 'threshold': threshold},
                 ))
+            return bad
 
         check('ram', metrics['ram_gib'], self.config.threshold_ram, self.config.weight_ram, '>')
         check('cpu', metrics['cpu_percent'], self.config.threshold_cpu, self.config.weight_cpu, '>')
@@ -37,10 +39,16 @@ class Evaluator:
 
         check('players', metrics['players'], self.config.threshold_players, self.config.weight_players, '>')
 
-        check('tps', metrics['tps'], self.config.threshold_tps, self.config.weight_tps, '<')
-        check('tps_1m', metrics['tps_1m'], self.config.threshold_tps_1m, self.config.weight_tps_1m, '<')
-        check('tps_5m', metrics['tps_5m'], self.config.threshold_tps_5m, self.config.weight_tps_5m, '<')
-        check('tps_15m', metrics['tps_15m'], self.config.threshold_tps_15m, self.config.weight_tps_15m, '<')
+        tps_weight = 0
+        for name, value, threshold, weight in (
+            ('tps', metrics['tps'], self.config.threshold_tps, self.config.weight_tps),
+            ('tps_1m', metrics['tps_1m'], self.config.threshold_tps_1m, self.config.weight_tps_1m),
+            ('tps_5m', metrics['tps_5m'], self.config.threshold_tps_5m, self.config.weight_tps_5m),
+            ('tps_15m', metrics['tps_15m'], self.config.threshold_tps_15m, self.config.weight_tps_15m),
+        ):
+            if check(name, value, threshold, weight, '<', count_weight=False):
+                tps_weight = max(tps_weight, weight)
+        score += tps_weight
 
         check('mspt', metrics['mspt'], self.config.threshold_mspt, self.config.weight_mspt, '>')
 

@@ -57,6 +57,7 @@ reasons:
   thread_peak: 'thread_peak: {{value}} exceeded its threshold of {{threshold}}'
 
 restarts:
+  scheduled_restart_cancelled: 'Scheduled restart cancelled because the server recovered.'
   restart_action_sent: 'Restart action sent. Waiting...'
   back_online: 'Server is back online!'
   back_online_log: '{{brand_name}} successfully restarted the server.'

@@ -97,3 +97,11 @@ profiles:
 ```
 
 Unknown profile IDs and inheritance cycles stop Oxide startup. Derived profiles must resolve to complete effective values after inheritance.
+
+### Restart Decisions
+
+Each breached metric adds its configured weight to the evaluation score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score.
+
+Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `watch_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers, and older profiles that omit them use these defaults.
+
+After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, no players online allows an immediate restart, and otherwise the score selects the scheduled delay (`low_gap_minutes` or `high_gap_minutes`).

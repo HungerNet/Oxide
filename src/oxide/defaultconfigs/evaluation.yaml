@@ -20,8 +20,8 @@ profiles:
 
       mspt: 50          # mspt > 50 = lag
 
-      loaded_chunks: 0  # optional
-      loaded_entities: 0
+      loaded_chunks: 0  # total across worlds; ignored when its weight is 0
+      loaded_entities: 0 # total across worlds; ignored when its weight is 0
 
       gc_pause_ms: 200  # last_gc_pause_ms threshold
       thread_peak: 500  # thread leak threshold
@@ -30,6 +30,8 @@ profiles:
       wait_seconds: 30
       timeout: 120
       online_interval: 2
+      unhealthy_evaluations: 2 # consecutive failing checks before a restart action
+      recovery_evaluations: 2  # healthy checks needed to cancel a scheduled restart
 
     schedule:
       threshold_low_gap: 2
@@ -46,15 +48,15 @@ profiles:
 
       players: 1
 
-      tps: 3
+      tps: 3  # TPS windows contribute only their highest breached weight
       tps_1m: 1
       tps_5m: 1
       tps_15m: 1
 
       mspt: 3
 
-      loaded_chunks: 0
-      loaded_entities: 0
+      loaded_chunks: 0  # zero disables its flags and score contribution
+      loaded_entities: 0 # zero disables its flags and score contribution
 
       gc_pause_ms: 2
       thread_peak: 2

@@ -21,11 +21,15 @@ class ActionPerformer:
         except Exception as error:
             self.router.error(f'Could not send HungerNet Bot webhook event {event}: {error}')
 
-    async def perform(self, action, minutes=None):
+    async def perform(self, action, minutes=None, recovery_check=None, recovery_interval=None):
         if action == 'restart_now':
             return await self.restartNow()
         if action == 'schedule_restart':
-            return await self.scheduleRestart(minutes)
+            return await self.scheduleRestart(
+                minutes,
+                recovery_check=recovery_check,
+                recovery_interval=recovery_interval,
+            )
         if action == 'none':
             self.router.info(self.router.messages.no_restart)
             return True
@@ -59,7 +63,7 @@ class ActionPerformer:
         await self.notifyWebhook('serverFailedRestart')
         return False
 
-    async def scheduleRestart(self, minimum_minutes):
+    async def scheduleRestart(self, minimum_minutes, *, recovery_check=None, recovery_interval=None):
         now = datetime.now(tz=self.timezone)
         target = now + timedelta(minutes=minimum_minutes)
 
@@ -78,9 +82,18 @@ class ActionPerformer:
         self.router.broadcast(self.router.messages.broadcast_restart_at, time=time_string)
         await self.notifyWebhook('restartScheduled', time=time_string)
 
+        loop = asyncio.get_running_loop()
+        interval = max(1, recovery_interval or self.config.watch_interval)
+        next_recovery_check = loop.time() + interval
         announced_minutes = set()
         announced_seconds = set()
         while datetime.now(tz=self.timezone) < target:
+            if recovery_check is not None and loop.time() >= next_recovery_check:
+                if await recovery_check():
+                    await self._cancelScheduledRestart(time_string)
+                    return False
+                next_recovery_check = loop.time() + interval
+
             remaining = target - datetime.now(tz=self.timezone)
             remaining_seconds = max(0, int(remaining.total_seconds()))
             remaining_minutes = remaining_seconds // 60
@@ -99,4 +112,14 @@ class ActionPerformer:
 
             await asyncio.sleep(1)
 
+        if recovery_check is not None and await recovery_check():
+            await self._cancelScheduledRestart(time_string)
+            return False
+
         return await self.restartNow()
+
+    async def _cancelScheduledRestart(self, time_string):
+        message = self.router.messages.scheduled_restart_cancelled
+        self.router.info(message)
+        self.router.broadcast(message)
+        await self.notifyWebhook('restartCancelled', time=time_string)

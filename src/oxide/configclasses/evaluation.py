@@ -56,6 +56,8 @@ class EvaluationProfile:
     restart_wait_seconds: int = 30
     restart_timeout: int = 120
     restart_online_interval: int = 2
+    restart_unhealthy_evaluations: int = 2
+    restart_recovery_evaluations: int = 2
 
     threshold_low_gap: int = 2
     low_gap_minutes: int = 120
@@ -125,6 +127,13 @@ _PROFILE_FIELDS = {
     },
 }
 
+_OPTIONAL_PROFILE_FIELDS = {
+    'restart': {
+        'unhealthy_evaluations': ('restart_unhealthy_evaluations', int),
+        'recovery_evaluations': ('restart_recovery_evaluations', int),
+    },
+}
+
 _ALLOWED_PROFILE_KEYS = set(_PROFILE_FIELDS) | {'watch_interval', 'extends'}
 
 
@@ -151,7 +160,8 @@ def _validate_and_convert(profile_id, raw):
             continue
         if not isinstance(raw[section], Mapping):
             raise ValueError(f'evaluation profile {profile_id!r}.{section} must be a mapping')
-        unknown_fields = set(raw[section]) - set(allowed)
+        optional_fields = _OPTIONAL_PROFILE_FIELDS.get(section, {})
+        unknown_fields = set(raw[section]) - (set(allowed) | set(optional_fields))
         if unknown_fields:
             raise ValueError(
                 f'evaluation profile {profile_id!r}.{section} has unknown keys: '
@@ -161,13 +171,22 @@ def _validate_and_convert(profile_id, raw):
     values = {'id': profile_id}
     for section, fields_map in _PROFILE_FIELDS.items():
         section_data = raw.get(section, {})
-        for yaml_name, (attribute, types) in fields_map.items():
+        optional_fields = _OPTIONAL_PROFILE_FIELDS.get(section, {})
+        for yaml_name, (attribute, types) in {**fields_map, **optional_fields}.items():
             if yaml_name not in section_data:
                 continue
             value = section_data[yaml_name]
             if isinstance(value, bool) or not isinstance(value, types):
                 raise ValueError(
                     f'evaluation profile {profile_id!r}.{section}.{yaml_name} has an invalid value'
+                )
+            if attribute in {'restart_unhealthy_evaluations', 'restart_recovery_evaluations'} and value < 1:
+                raise ValueError(
+                    f'evaluation profile {profile_id!r}.{section}.{yaml_name} must be at least 1'
+                )
+            if attribute.startswith('weight_') and value < 0:
+                raise ValueError(
+                    f'evaluation profile {profile_id!r}.{section}.{yaml_name} must be non-negative'
                 )
             if isinstance(value, list):
                 if not all(isinstance(item, int) and not isinstance(item, bool) for item in value):

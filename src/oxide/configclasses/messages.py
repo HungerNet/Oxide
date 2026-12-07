@@ -14,6 +14,7 @@ class MessagesConfig:
     shutdown: str = 'logging.shutdown'
     sampling_failure: str = 'logging.sampling_failure'
     scheduled: str = 'logging.scheduled'
+    scheduled_restart_cancelled: str = 'restarts.scheduled_restart_cancelled'
     immediate_restart: str = 'logging.immediate_restart'
     no_restart: str = 'logging.no_restart'
 
