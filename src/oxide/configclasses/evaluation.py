@@ -28,7 +28,6 @@ class EvaluationProfile:
     threshold_cpu: float = 150.0
     threshold_uptime: float = 12.0
     threshold_min_uptime: float = 30.0
-    threshold_players: int = 0
     threshold_tps: float = 19.5
     threshold_tps_1m: float = 19.5
     threshold_tps_5m: float = 19.5
@@ -42,7 +41,6 @@ class EvaluationProfile:
     weight_ram: int = 2
     weight_cpu: int = 2
     weight_uptime: int = 1
-    weight_players: int = 1
     weight_tps: int = 3
     weight_tps_1m: int = 1
     weight_tps_5m: int = 1
@@ -62,6 +60,11 @@ class EvaluationProfile:
     threshold_low_gap: int = 2
     low_gap_minutes: int = 120
     high_gap_minutes: int = 60
+    player_neutral_limit: int = 5
+    player_medium_limit: int = 15
+    player_low_delay_minutes: int = 30
+    player_medium_delay_minutes: int = 60
+    player_high_delay_minutes: int = 120
     snap_minutes: list = None
     watch_interval: int = 300
 
@@ -88,7 +91,6 @@ _PROFILE_FIELDS = {
         'cpu': ('threshold_cpu', (int, float)),
         'uptime': ('threshold_uptime', (int, float)),
         'min_uptime': ('threshold_min_uptime', (int, float)),
-        'players': ('threshold_players', int),
         'tps': ('threshold_tps', (int, float)),
         'tps_1m': ('threshold_tps_1m', (int, float)),
         'tps_5m': ('threshold_tps_5m', (int, float)),
@@ -103,7 +105,6 @@ _PROFILE_FIELDS = {
         'ram': ('weight_ram', int),
         'cpu': ('weight_cpu', int),
         'uptime': ('weight_uptime', int),
-        'players': ('weight_players', int),
         'tps': ('weight_tps', int),
         'tps_1m': ('weight_tps_1m', int),
         'tps_5m': ('weight_tps_5m', int),
@@ -123,6 +124,11 @@ _PROFILE_FIELDS = {
         'threshold_low_gap': ('threshold_low_gap', int),
         'low_gap_minutes': ('low_gap_minutes', int),
         'high_gap_minutes': ('high_gap_minutes', int),
+        'player_neutral_limit': ('player_neutral_limit', int),
+        'player_medium_limit': ('player_medium_limit', int),
+        'player_low_delay_minutes': ('player_low_delay_minutes', int),
+        'player_medium_delay_minutes': ('player_medium_delay_minutes', int),
+        'player_high_delay_minutes': ('player_high_delay_minutes', int),
         'snap_minutes': ('snap_minutes', list),
     },
 }
@@ -132,6 +138,18 @@ _OPTIONAL_PROFILE_FIELDS = {
         'unhealthy_evaluations': ('restart_unhealthy_evaluations', int),
         'recovery_evaluations': ('restart_recovery_evaluations', int),
     },
+    'schedule': {
+        'player_neutral_limit': ('player_neutral_limit', int),
+        'player_medium_limit': ('player_medium_limit', int),
+        'player_low_delay_minutes': ('player_low_delay_minutes', int),
+        'player_medium_delay_minutes': ('player_medium_delay_minutes', int),
+        'player_high_delay_minutes': ('player_high_delay_minutes', int),
+    },
+}
+
+_LEGACY_PROFILE_FIELDS = {
+    'thresholds': {'players'},
+    'weights': {'players'},
 }
 
 _ALLOWED_PROFILE_KEYS = set(_PROFILE_FIELDS) | {'watch_interval', 'extends'}
@@ -161,7 +179,8 @@ def _validate_and_convert(profile_id, raw):
         if not isinstance(raw[section], Mapping):
             raise ValueError(f'evaluation profile {profile_id!r}.{section} must be a mapping')
         optional_fields = _OPTIONAL_PROFILE_FIELDS.get(section, {})
-        unknown_fields = set(raw[section]) - (set(allowed) | set(optional_fields))
+        legacy_fields = _LEGACY_PROFILE_FIELDS.get(section, set())
+        unknown_fields = set(raw[section]) - (set(allowed) | set(optional_fields) | legacy_fields)
         if unknown_fields:
             raise ValueError(
                 f'evaluation profile {profile_id!r}.{section} has unknown keys: '
@@ -218,6 +237,34 @@ def _validate_and_convert(profile_id, raw):
         values['watch_interval'] = value
 
     profile = EvaluationProfile(**values)
+
+    if profile.player_neutral_limit < 0:
+        raise ValueError(f'evaluation profile {profile_id!r}.schedule.player_neutral_limit must be non-negative')
+    if profile.player_medium_limit <= profile.player_neutral_limit:
+        raise ValueError(
+            f'evaluation profile {profile_id!r}.schedule.player_medium_limit must be greater than '
+            'player_neutral_limit'
+        )
+    for attribute in (
+        'player_low_delay_minutes',
+        'player_medium_delay_minutes',
+        'player_high_delay_minutes',
+    ):
+        if getattr(profile, attribute) < 0:
+            raise ValueError(
+                f'evaluation profile {profile_id!r}.schedule.{attribute} must be non-negative'
+            )
+
+    if not (
+        profile.player_low_delay_minutes
+        <= profile.player_medium_delay_minutes
+        <= profile.player_high_delay_minutes
+    ):
+        raise ValueError(
+            f'evaluation profile {profile_id!r}.schedule player delays must increase '
+            'from low to medium to high'
+        )
+
     required = set(fields(profile)) - {'id', 'snap_minutes'}
     missing = []
     for field in fields(profile):

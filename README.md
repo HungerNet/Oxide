@@ -1,5 +1,5 @@
 # Oxide
-A highly configurable Minecraft server monitoring and restart engine for HungerBridge / Pterodactyl-based Minecraft servers.
+A highly configurable Minecraft server monitoring and restart engine for HungerBridge / Calagopus-based Minecraft servers.
 
 ## System requirements
 |             | **Minimum** | **Recommended** |
@@ -8,8 +8,8 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 | **Storage** |   256 MB    |      1 GB       |
 
 ## Prerequisites
-**Pterodactyl Panel / API credentials**
-- You must have the server on a Pterodactyl Panel
+**Calagopus Panel / API credentials**
+- You must have the server on a Calagopus Panel
 - You need a valid client API token
 **HungerBridge**
 - Install [HungerBridge from Modrinth](https://modrinth.com/project/hungerbridge) on the Minecraft server you wish to monitor
@@ -22,7 +22,7 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 - Optional. Only necessary if you want to use file logging.
 
 ## Installation
-- Import the [Oxide Pterodactyl egg](https://github.com/HungerNet/Oxide/blob/main/eggs/egg-oxide.json) into your panel and create a server with Python 3.14.
+- Import the [Oxide Calagopus egg](https://github.com/HungerNet/Oxide/blob/main/eggs/egg-oxide.json) into your panel and create a server with Python 3.14.
 - Run the installer. It checks out the configured Git branch and installs `uv`; Python dependencies are synced on startup.
 - Start the server once to generate the runtime YAML files in `/home/container/config/`. Set the required panel/server credentials in `/home/container/config/config.yaml`, then restart.
 - Missing runtime files are copied from packaged defaults without overwriting existing files. The example panel and API credentials are placeholders, so valid credentials are required before the watcher can connect.
@@ -104,7 +104,9 @@ Each breached metric adds its configured weight to the evaluation score. Metrics
 
 Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `watch_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers, and older profiles that omit them use these defaults.
 
-After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, no players online allows an immediate restart, and otherwise the score selects the scheduled delay (`low_gap_minutes` or `high_gap_minutes`).
+After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, and no players online allows an immediate restart. With players online, Oxide uses the greater of the health-score delay (`low_gap_minutes` or `high_gap_minutes`) and a configurable player tier: `player_neutral_limit` / `player_low_delay_minutes`, `player_medium_limit` / `player_medium_delay_minutes`, and `player_high_delay_minutes`.
+
+Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, and 120 minutes. They are scheduling protection only: player count does not add or subtract health score points. Configure `player_neutral_limit`, `player_medium_limit`, `player_low_delay_minutes`, `player_medium_delay_minutes`, and `player_high_delay_minutes` in the `schedule` section.
 
 ## Callable Maps in Messages
 

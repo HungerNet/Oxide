@@ -56,6 +56,28 @@ def testBreachedTpsWindowsContributeOnlyTheirHighestWeight():
     assert len(result['reasons']) == 4
 
 
+def testPlayerCountsChooseConfigurableScheduledDelay():
+    instance = OxideServerInstance.__new__(OxideServerInstance)
+    instance.profile = SimpleNamespace(
+        threshold_min_uptime=30,
+        threshold_low_gap=2,
+        low_gap_minutes=120,
+        high_gap_minutes=60,
+        player_neutral_limit=5,
+        player_medium_limit=15,
+        player_low_delay_minutes=30,
+        player_medium_delay_minutes=60,
+        player_high_delay_minutes=120,
+    )
+    result = {'score': 3}
+
+    assert instance.decideAction(result, {'uptime_seconds': 3600, 'players': 0}) == ('restart_now', None)
+    assert instance.decideAction(result, {'uptime_seconds': 3600, 'players': 5}) == ('schedule_restart', 60)
+    assert instance.decideAction(result, {'uptime_seconds': 3600, 'players': 6}) == ('schedule_restart', 60)
+    assert instance.decideAction(result, {'uptime_seconds': 3600, 'players': 15}) == ('schedule_restart', 60)
+    assert instance.decideAction(result, {'uptime_seconds': 3600, 'players': 16}) == ('schedule_restart', 120)
+
+
 def testRestartRequiresConsecutiveFailingEvaluations():
     instance = OxideServerInstance.__new__(OxideServerInstance)
     instance.profile = SimpleNamespace(restart_unhealthy_evaluations=2)

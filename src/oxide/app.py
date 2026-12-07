@@ -76,10 +76,22 @@ class OxideServerInstance:
                 return 'none', None
         if players == 0:
             return 'restart_now', None
+
         gap = score
-        if gap <= self.profile.threshold_low_gap:
-            return 'schedule_restart', self.profile.low_gap_minutes
-        return 'schedule_restart', self.profile.high_gap_minutes
+        health_delay = (
+            self.profile.low_gap_minutes
+            if gap <= self.profile.threshold_low_gap
+            else self.profile.high_gap_minutes
+        )
+
+        if players <= self.profile.player_neutral_limit:
+            player_delay = self.profile.player_low_delay_minutes
+        elif players <= self.profile.player_medium_limit:
+            player_delay = self.profile.player_medium_delay_minutes
+        else:
+            player_delay = self.profile.player_high_delay_minutes
+
+        return 'schedule_restart', max(health_delay, player_delay)
 
     def _has_sustained_failure(self, result):
         if result['score'] > 0:

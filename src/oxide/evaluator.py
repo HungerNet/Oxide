@@ -37,8 +37,6 @@ class Evaluator:
             uptime_minutes = uptime_seconds / 60
             check('uptime', uptime_minutes, self.config.threshold_uptime, self.config.weight_uptime, '<')
 
-        check('players', metrics['players'], self.config.threshold_players, self.config.weight_players, '>')
-
         tps_weight = 0
         for name, value, threshold, weight in (
             ('tps', metrics['tps'], self.config.threshold_tps, self.config.weight_tps),

@@ -21,7 +21,6 @@ class MessagesConfig:
     reason_ram: str = 'reasons.ram'
     reason_cpu: str = 'reasons.cpu'
     reason_uptime: str = 'reasons.uptime'
-    reason_players: str = 'reasons.players'
     reason_tps: str = 'reasons.tps'
     reason_tps_1m: str = 'reasons.tps_1m'
     reason_tps_5m: str = 'reasons.tps_5m'
