@@ -7,19 +7,25 @@ from mapres import MapResolver, maps
 from .settings import settings
 
 class Router:
-    def __init__(self, server: MinecraftServer):
+    def __init__(self, server: MinecraftServer, server_config=None, evaluation_profile=None):
         self.config = settings.config
         self.logging = settings.logging
         self.messages = settings.messages
-        self.evaluation = settings.evaluation
-        self.watcher = settings.watcher
+        self.evaluation = evaluation_profile
+        self.watcher = evaluation_profile
 
         self.resolver = MapResolver()
         self.res = self.resolver.res
         self.tz = ZoneInfo(self.logging.timezone)
 
         logger_name = self.logging.logger_name or 'Oxide'
+        server_context = {
+            'display_name': getattr(server_config, 'display_name', 'Oxide'),
+            'oxide_id': getattr(server_config, 'oxide_id', 'unknown'),
+        }
         common_maps = [
+            server_context,
+            evaluation_profile.as_map() if evaluation_profile is not None else {},
             maps.time(self.logging.timezone),
             self.config,
             self.logging,
@@ -42,6 +48,7 @@ class Router:
             broadcast_maps=[maps.mc_colors],
             file_maps=[maps.strip_colors],
             prefix_maps=[maps.ascii_colors],
+            file_prefix='[{{display_name}}/{{oxide_id}}] ',
             buffer_enabled=True,
             origin_output=True,
         )

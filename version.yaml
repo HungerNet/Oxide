@@ -1,6 +1,6 @@
 run: true
 version: '1-dev.17'
 description: |
-  - Removed `handle_keyboard_interrupt` setting from logging configuration, on by default now
-  - Fixed the egg's startup command to correctly accept `^C` sigint
-  - Fixed terminal clearing
+  - Oxide is now works asynchronous and can monitor multiple servers
+  - Logging is improved
+  - Integration with HungerNet Bot more consistent and coherent

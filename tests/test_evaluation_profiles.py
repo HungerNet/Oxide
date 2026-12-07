@@ -1,0 +1,96 @@
+import os
+import shutil
+from pathlib import Path
+
+_profile_test_config = Path('/tmp/oxide-profile-tests')
+shutil.rmtree(_profile_test_config, ignore_errors=True)
+_profile_test_config.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault('OXIDE_CONFIG_DIR', str(_profile_test_config))
+
+from oxide.configclasses.evaluation import resolve_evaluation_profiles
+
+
+def complete_profile(profile_id='default'):
+    return {
+        'id': profile_id,
+        'sampling': {'duration': 5.0, 'interval': 1.0, 'drop_outliers': 1},
+        'thresholds': {
+            'ram': 6.0,
+            'cpu': 150.0,
+            'uptime': 12.0,
+            'min_uptime': 30.0,
+            'players': 0,
+            'tps': 19.5,
+            'tps_1m': 19.5,
+            'tps_5m': 19.5,
+            'tps_15m': 19.5,
+            'mspt': 50.0,
+            'loaded_chunks': 0,
+            'loaded_entities': 0,
+            'gc_pause_ms': 200.0,
+            'thread_peak': 500,
+        },
+        'weights': {
+            'ram': 2,
+            'cpu': 2,
+            'uptime': 1,
+            'players': 1,
+            'tps': 3,
+            'tps_1m': 1,
+            'tps_5m': 1,
+            'tps_15m': 1,
+            'mspt': 3,
+            'loaded_chunks': 0,
+            'loaded_entities': 0,
+            'gc_pause_ms': 2,
+            'thread_peak': 2,
+        },
+        'restart': {'wait_seconds': 30, 'timeout': 120, 'online_interval': 2},
+        'schedule': {
+            'threshold_low_gap': 2,
+            'low_gap_minutes': 120,
+            'high_gap_minutes': 60,
+            'snap_minutes': [0, 30],
+        },
+        'watch_interval': 300,
+    }
+
+
+def testProfileInheritanceOverridesOnlyNamedValues():
+    profiles = resolve_evaluation_profiles([
+        complete_profile(),
+        {
+            'id': 'conservative',
+            'extends': 'default',
+            'restart': {'wait_seconds': 60},
+            'schedule': {'low_gap_minutes': 180},
+        },
+    ])
+
+    assert profiles['default'].restart_wait_seconds == 30
+    assert profiles['conservative'].restart_wait_seconds == 60
+    assert profiles['conservative'].low_gap_minutes == 180
+    assert profiles['conservative'].threshold_ram == 6.0
+
+
+def testMissingDefaultProfileFails():
+    try:
+        resolve_evaluation_profiles([complete_profile('conservative')])
+    except ValueError as exc:
+        assert 'profile named default' in str(exc)
+    else:
+        raise AssertionError('Missing default profile should fail')
+
+
+def testInheritanceCycleFails():
+    profiles = [
+        complete_profile(),
+        {'id': 'one', 'extends': 'two'},
+        {'id': 'two', 'extends': 'one'},
+    ]
+    try:
+        resolve_evaluation_profiles(profiles)
+    except ValueError as exc:
+        assert 'inheritance cycle' in str(exc)
+    else:
+        raise AssertionError('Inheritance cycle should fail')

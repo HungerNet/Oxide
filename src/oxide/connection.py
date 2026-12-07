@@ -8,15 +8,16 @@ from .settings import settings
 enable('minecraft')
 
 
-def validateConfiguration():
+def validateConfiguration(server):
     required = {
-        'server.domain': settings.config.server_domain,
-        'calagoapi.url': settings.config.panel_url,
-        'calagoapi.api_key': settings.config.panel_api_key,
-        'calagoapi.server_id': settings.config.server_id,
-        'hungerbridge.url': settings.config.bridge_url,
-        'hungerbridge.token_id': settings.config.bridge_token_id,
-        'hungerbridge.token_secret': settings.config.bridge_token_secret,
+        'panel.url': settings.config.panel_url,
+        'panel.api_key': settings.config.panel_api_key,
+        f'servers[{server.oxide_id}].server-id': server.server_id,
+        f'servers[{server.oxide_id}].minecraft.server-ip': server.server_ip,
+        f'servers[{server.oxide_id}].minecraft.server-port': server.server_port,
+        f'servers[{server.oxide_id}].minecraft.hungerbridge.url': server.bridge_url,
+        f'servers[{server.oxide_id}].minecraft.hungerbridge.token-id': server.bridge_token_id,
+        f'servers[{server.oxide_id}].minecraft.hungerbridge.token-secret': server.bridge_token_secret,
     }
     unset = []
     for key, value in required.items():
@@ -32,8 +33,8 @@ def validateConfiguration():
         )
 
 
-def setupServer():
-    validateConfiguration()
+def setupServer(server):
+    validateConfiguration(server)
     panel = Panel(
         url=settings.config.panel_url,
         api_key=settings.config.panel_api_key,
@@ -46,17 +47,17 @@ def setupServer():
     if not panel.validateAPI():
         raise CalagoAPIError('Invalid panel API key')
 
-    address = f"{settings.config.server_domain}:{settings.config.server_port}"
-    server = panel.minecraft.getServer(
-        server_id=settings.config.server_id,
-        name=settings.config.server_name,
+    address = f"{server.server_ip}:{server.server_port}"
+    minecraft_server = panel.minecraft.getServer(
+        server_id=server.server_id,
+        name=server.display_name,
         address=address,
-        bridge_url=settings.config.bridge_url,
-        bridge_token_id=settings.config.bridge_token_id,
-        bridge_token_secret=settings.config.bridge_token_secret,
+        bridge_url=server.bridge_url,
+        bridge_token_id=server.bridge_token_id,
+        bridge_token_secret=server.bridge_token_secret,
     )
 
-    if not server.isBridgeReachable():
+    if not minecraft_server.isBridgeReachable():
         raise CalagoAPIError('HungerBridge is unreachable or its credentials are invalid')
 
-    return panel, server
+    return panel, minecraft_server

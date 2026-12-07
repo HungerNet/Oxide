@@ -3,11 +3,11 @@ logger:
   log_path: '/home/container/logs/'
 
 prefixes:
-  info: '<white>[%hh%:%mm%:%ss%] [INFO]: '
-  warn: '<yellow>[%hh%:%mm%:%ss%] [WARN]: '
-  error: '<red>[%hh%:%mm%:%ss%] [ERROR]: '
-  debug: '<aqua>[%hh%:%mm%:%ss%] [DEBUG]: '
-  fatal: '<dark_red>[%hh%:%mm%:%ss%] [FATAL]: '
+  info: '<white>[%hh%:%mm%:%ss%] [INFO] [{{display_name}}/{{oxide_id}}]: '
+  warn: '<yellow>[%hh%:%mm%:%ss%] [WARN] [{{display_name}}/{{oxide_id}}]: '
+  error: '<red>[%hh%:%mm%:%ss%] [ERROR] [{{display_name}}/{{oxide_id}}]: '
+  debug: '<aqua>[%hh%:%mm%:%ss%] [DEBUG] [{{display_name}}/{{oxide_id}}]: '
+  fatal: '<dark_red>[%hh%:%mm%:%ss%] [FATAL] [{{display_name}}/{{oxide_id}}]: '
 
 terminal:
   enable_clearing: True

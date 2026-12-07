@@ -1,9 +1,9 @@
-import time
+import asyncio
 import logging
 
 from calagoapi.utils.exceptions import CalagoAPIError
 from hungercore import utils
-from hungercore.webhook import WebhookClient
+from hungercore.webhook import AsyncWebhookClient
 
 from .connection import setupServer
 from .evaluator import Evaluator
@@ -16,98 +16,102 @@ from .settings import settings
 logger = logging.getLogger(__name__)
 
 
-class Oxide:
-    def __init__(self):
+class OxideServerInstance:
+    def __init__(self, server_config, webhook):
+        self.server_config = server_config
+        self.webhook = webhook
         self.panel = None
         self.server = None
         self.router = None
         self.fetcher = None
-        self.evaluator = Evaluator(settings.evaluation, settings.messages)
+        self.profile = settings.evaluation_profiles[server_config.evaluation_profile]
+        self.evaluator = Evaluator(self.profile, settings.messages)
         self.action = None
-        self.webhook = None
-        if settings.config.bot_webhook_enabled:
-            self.webhook = WebhookClient(
-                url=settings.config.bot_webhook_url,
-                token=settings.config.bot_webhook_token,
-            )
 
-    def notifyWebhook(self, event, **context):
+    async def notifyWebhook(self, event, **context):
         if self.webhook is None:
             return
-
-        payload = {'server': settings.config.server_name, **context}
+        payload = {
+            'oxide_id': self.server_config.oxide_id,
+            'server': self.server_config.display_name,
+            **context,
+        }
         try:
-            self.webhook.send(event=event, **payload)
+            await self.webhook.send(event=event, **payload)
         except Exception:
-            logger.exception('Could not send HungerNet Bot webhook event %s.', event)
+            logger.exception(
+                'Could not send HungerNet Bot webhook event %s for %s.',
+                event,
+                self.server_config.oxide_id,
+            )
 
-    def startup(self):
+    async def startup(self):
         try:
-            self.panel, self.server = setupServer()
+            self.panel, self.server = await asyncio.to_thread(setupServer, self.server_config)
         except Exception:
-            self.notifyWebhook('validation_fail')
+            await self.notifyWebhook('validation_fail')
             raise
-        self.router = Router(self.server)
+        self.router = Router(self.server, self.server_config, self.profile)
         self.fetcher = MetricFetcher(self.server)
-        self.action = ActionPerformer(self.server, self.router, settings.watcher, self.webhook)
-
+        self.action = ActionPerformer(
+            self.server,
+            self.router,
+            self.profile,
+            self.webhook,
+            self.server_config.oxide_id,
+            self.server_config.display_name,
+        )
         self.router.info(settings.messages.startup)
 
     def decideAction(self, result, metrics):
         score = result['score']
         uptime = metrics['uptime_seconds']
         players = metrics['players']
-
         if score == 0:
             return 'none', None
-
         if uptime is not None:
             uptime_minutes = uptime / 60
-            if uptime_minutes < settings.evaluation.threshold_min_uptime:
+            if uptime_minutes < self.profile.threshold_min_uptime:
                 return 'none', None
-
         if players == 0:
             return 'restart_now', None
-
         gap = score
-        if gap <= settings.watcher.threshold_low_gap:
-            return 'schedule_restart', settings.watcher.low_gap_minutes
-        return 'schedule_restart', settings.watcher.high_gap_minutes
+        if gap <= self.profile.threshold_low_gap:
+            return 'schedule_restart', self.profile.low_gap_minutes
+        return 'schedule_restart', self.profile.high_gap_minutes
 
-    def run(self):
-        print('Oxide is running!')
-        if settings.logging.enable_terminal_clearing:
-            utils.clear()
-
+    async def run(self):
         try:
-            self.startup()
-            self.notifyWebhook('oxide_started')
+            await self.startup()
+            await self.notifyWebhook('oxide_started')
         except CalagoAPIError as error:
-            logger.fatal('Oxide startup failed: %s', error)
-            logger.error('Update the required values in %s/config.yaml and restart.', settings.config_dir)
-            raise SystemExit(1) from None
+            logger.fatal('Oxide startup failed for %s: %s', self.server_config.oxide_id, error)
+            raise
 
         try:
             while True:
                 self.router.debug('Collecting server metrics.')
-                metrics = self.fetcher.snapshot(
-                    duration=settings.evaluation.sample_duration,
-                    interval=settings.evaluation.sample_interval,
-                    drop_outliers=settings.evaluation.sample_outlier_drop,
+                metrics = await asyncio.to_thread(
+                    self.fetcher.snapshot,
+                    duration=self.profile.sample_duration,
+                    interval=self.profile.sample_interval,
+                    drop_outliers=self.profile.sample_outlier_drop,
                 )
                 self.router.debug(f'Metrics snapshot: {metrics!r}')
 
-                missing = [name for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
-                           if metrics[name] is None]
+                missing = [
+                    name
+                    for name in ('ram_gib', 'cpu_percent', 'uptime_seconds', 'tps', 'players')
+                    if metrics[name] is None
+                ]
                 if missing:
                     self.router.error(settings.messages.sampling_failure, metrics=', '.join(missing))
-                    self.notifyWebhook('sampling_fail')
-                    time.sleep(settings.watcher.watch_interval)
+                    await self.notifyWebhook('sampling_fail')
+                    await asyncio.sleep(self.profile.watch_interval)
                     continue
 
                 result = self.evaluator.evaluate(metrics)
                 self.router.debug(f'Evaluation result: {result!r}')
-
                 if result['reasons']:
                     self.router.warn('Evaluation flags:')
                     for reason in result['reasons']:
@@ -115,24 +119,44 @@ class Oxide:
 
                 action, minutes = self.decideAction(result, metrics)
                 self.router.debug(f'Selected action: {action!r}; delay: {minutes!r}')
-                self.action.perform(action, minutes=minutes)
-
-                time.sleep(settings.watcher.watch_interval)
+                await self.action.perform(action, minutes=minutes)
+                await asyncio.sleep(self.profile.watch_interval)
+        except asyncio.CancelledError:
+            raise
         except Exception as error:
-            self.notifyWebhook('unexpectedError', error=str(error))
+            await self.notifyWebhook('unexpectedError', error=str(error))
             self.router.fatal(f'Oxide stopped after an unexpected error: {error}')
             raise
-        except KeyboardInterrupt:
-            self.router.info(settings.messages.shutdown)
         finally:
             if self.server is not None:
-                self.server.closeBridge()
+                await asyncio.to_thread(self.server.closeBridge)
             if self.panel is not None:
-                self.panel.close()
+                await asyncio.to_thread(self.panel.close)
+
+
+class Oxide:
+    def __init__(self):
+        self.webhook = None
+        if settings.config.bot_webhook_enabled:
+            self.webhook = AsyncWebhookClient(
+                url=settings.config.bot_webhook_url,
+                token=settings.config.bot_webhook_token,
+            )
+        self.instances = [OxideServerInstance(server, self.webhook) for server in settings.servers]
+
+    async def run(self):
+        print('Oxide is running!')
+        if settings.logging.enable_terminal_clearing:
+            await asyncio.to_thread(utils.clear)
+        await asyncio.gather(*(instance.run() for instance in self.instances))
 
 
 def main():
-    Oxide().run()
+    try:
+        asyncio.run(Oxide().run())
+    except KeyboardInterrupt:
+        for server in settings.servers:
+            logger.info('Oxide shutdown requested for %s.', server.oxide_id)
 
 
 if __name__ == '__main__':

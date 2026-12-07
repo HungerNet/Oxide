@@ -32,7 +32,11 @@ The egg defaults to the `main` branch and enables startup auto-updates. Set `AUT
 
 `HUNGERLIB_DEV`, `MAPRES_DEV`, and `C2E_DEV` each upgrade their package to the latest prerelease with `uv` on every startup; C2E is optional and is not required by Oxide itself. Choose the Oxide source branch with `GIT_BRANCH`.
 
-The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `evaluation.yaml`, `messages.yaml`, and `watcher.yaml` contain their matching settings. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
+## Logging
+
+Oxide clears the terminal once during startup and keeps concurrent server output readable through server labels. The default prefixes include both the display name and stable Oxide ID, for example `[INFO] [SMP/smp]`. Prefix templates are configurable in `logging.yaml` and can reference `{{display_name}}` and `{{oxide_id}}`. Terminal file logs share `Oxide_<date>.log`, with the server label included before the message.
+
+The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `evaluation.yaml` contains named evaluation, scheduling, and restart profiles. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook
 Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:
@@ -45,3 +49,51 @@ hungernetbot:
 ```
 
 The webhook reports restart scheduling and outcomes, sampling failures, and startup validation or unexpected errors. Leave it disabled if no HungerNet Bot receiver is configured.
+
+Oxide supports multiple Minecraft servers. Configure one entry per server:
+
+```yaml
+panel:
+  url: 'https://panel.example.com'
+  api_key: 'CHANGE_ME'
+
+hungernetbot:
+  enabled: True
+  url: 'https://bot.example.com/webhook'
+  token: 'replace-with-the-shared-webhook-token'
+
+servers:
+  - oxide-id: smp
+    evaluation-profile: default
+    display-name: SMP
+    description: My SMP
+    server-id: CHANGE_ME
+    minecraft:
+      server-ip: mc.smp.com
+      server-port: 25565
+      hungerbridge:
+        url: https://api.smp.com
+        token-id: CHANGE_ME
+        token-secret: CHANGE_ME
+```
+
+Every webhook payload includes `oxide_id`, the Oxide server ID from the matching entry. HNB matches this to the `oxide-id` field in its server list and translates it to the Discord-facing `bot-id`. Unknown IDs are ignored by HNB.
+
+## Evaluation Profiles
+
+Add profiles to `evaluation.yaml` and select one with `evaluation-profile` in `config.yaml`. Omit `evaluation-profile` to use `default`. A profile may use `extends` to inherit another complete profile and override only selected sections:
+
+```yaml
+profiles:
+  - id: default
+    # Complete sampling, thresholds, weights, restart, schedule, and watch_interval values
+
+  - id: conservative
+    extends: default
+    restart:
+      wait_seconds: 60
+    schedule:
+      low_gap_minutes: 180
+```
+
+Unknown profile IDs and inheritance cycles stop Oxide startup. Derived profiles must resolve to complete effective values after inheritance.
