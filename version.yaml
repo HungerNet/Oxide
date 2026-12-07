@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.19'
+version: '1-dev.20'
 description: |
   - Require configurable consecutive unhealthy evaluations before restart actions.
   - Group TPS windows for scoring and suppress flags for zero-weight metrics.
