@@ -19,12 +19,12 @@ class MetricFetcher:
         if duration > 0:
             end = time.time() + duration
             while time.time() < end:
-                ram_samples.append(self._get(self.server.getRAM, rounding=0, gb=True))
-                cpu_samples.append(self._get(self.server.getCPU, rounding=0))
+                ram_samples.append(self._get(self.server.getRAM, gb=True))
+                cpu_samples.append(self._get(self.server.getCPU,))
                 time.sleep(interval)
         else:
-            ram_samples.append(self._get(self.server.getRAM, rounding=0, gb=True))
-            cpu_samples.append(self._get(self.server.getCPU, rounding=0))
+            ram_samples.append(self._get(self.server.getRAM, gb=True))
+            cpu_samples.append(self._get(self.server.getCPU,))
 
         def smooth(values):
             values = [value for value in values if value is not None]

@@ -26,6 +26,10 @@
 #    Examples: {{strings.upper(oxide_id)}} {{trim(display_name)}}
 #    Available functions: upper, lower, title, capitalize, trim
 #
+# 7. Math: {{math.function(value, ...)}} or {{function(value, ...)}}
+#    Examples: {{math.round(tps, 2)}} {{abs(cpu_delta)}} {{min(a, b)}}
+#    Numeric literals and quoted strings are supported; round uses half-up.
+#
 # Template values supplied by the caller can also be used, such as:
 #    {{value}} {{threshold}} {{time}} {{metrics}} {{n}} {{s}}
 

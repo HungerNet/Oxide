@@ -35,6 +35,7 @@ class Router:
             evaluation_profile,
             maps.time(self.logging.timezone),
             maps.strings,
+            maps.math,
             self.config,
             self.logging,
             self.messages,

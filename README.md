@@ -106,6 +106,8 @@ Restart actions require consecutive unhealthy evaluations. Configure `restart.un
 
 After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, no players online allows an immediate restart, and otherwise the score selects the scheduled delay (`low_gap_minutes` or `high_gap_minutes`).
 
-## String Transforms in Messages
+## Callable Maps in Messages
 
-Oxide registers MapRes's string map for message and logging templates. Use `{{strings.upper(oxide_id)}}` or the short alias `{{upper(oxide_id)}}`; the argument is a key or dotted path resolved from the active maps. Available transforms are `upper`, `lower`, `title`, `capitalize`, and `trim`.
+Oxide registers MapRes's string and math maps for message and logging templates. String operations include `upper`, `lower`, `title`, `capitalize`, and `trim`; math operations include `round`, `abs`, `floor`, `ceil`, `min`, and `max`.
+
+Arguments can be map keys/paths, numeric literals, or quoted string literals. For example, `{{strings.upper(oxide_id)}}`, `{{math.round(tps, 2)}}`, and `{{round(4.25629, 2)}}`. Numeric map values and numeric strings can be used by math operations. `round` uses decimal half-up behavior. Nested calls are not supported.
