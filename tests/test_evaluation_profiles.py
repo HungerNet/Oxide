@@ -137,3 +137,37 @@ def testInheritanceCycleFails():
         assert 'inheritance cycle' in str(exc)
     else:
         raise AssertionError('Inheritance cycle should fail')
+
+
+def testEvaluatorReasonUsesCallableMathRound():
+    from mapres import datamap
+
+    from oxide.evaluator import Evaluator
+
+    @datamap.braces
+    class TestMessages:
+        reason_ram: str = 'RAM: {{round(value, 1)}} exceeded its threshold of {{round(threshold, 1)}} GiB'
+
+    profile = complete_profile()
+    resolved_profiles = resolve_evaluation_profiles([profile])
+    evaluator_profile = resolved_profiles['default']
+    messages = TestMessages()
+    evaluator = Evaluator(evaluator_profile, messages)
+
+    result = evaluator.evaluate({
+        'ram_gib': 6.26,
+        'cpu_percent': 10.0,
+        'uptime_seconds': 3600,
+        'players': 0,
+        'tps': 20.0,
+        'tps_1m': 20.0,
+        'tps_5m': 20.0,
+        'tps_15m': 20.0,
+        'mspt': 10.0,
+        'loaded_chunks': None,
+        'loaded_entities': None,
+        'gc_stats': None,
+        'thread_stats': None,
+    })
+
+    assert result['reasons'] == ['RAM: 6.3 exceeded its threshold of 6.0 GiB']

@@ -1,5 +1,4 @@
 run: true
 version: '1-dev.21'
 description: |
-  - Expose MapRes string and math transforms in logging and message templates
-  - Removed internal rounding from metric fetcher; now uses math.round() in messages
+  Added `math` map

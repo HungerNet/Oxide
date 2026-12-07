@@ -1,4 +1,4 @@
-from mapres import MapResolver
+from mapres import MapResolver, maps
 
 
 class Evaluator:
@@ -6,7 +6,7 @@ class Evaluator:
         self.config = config
         self.messages = messages
         self.resolver = MapResolver()
-        self.resolver.layers.add_layer(messages)
+        self.resolver.layers.add_layer([messages, maps.math, maps.strings])
 
     def evaluate(self, metrics):
         score = 0
