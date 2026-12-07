@@ -1,4 +1,4 @@
 run: true
-version: '1-dev.20'
+version: '1-dev.21'
 description: |
   Expose MapRes string transforms in logging and message templates
