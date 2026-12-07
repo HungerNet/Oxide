@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.17'
+version: '1-dev.18'
 description: |
   - Oxide is now works asynchronous and can monitor multiple servers
   - Logging is improved
