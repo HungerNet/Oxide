@@ -1,6 +1,7 @@
 import os
 import shutil
 from pathlib import Path
+from ruamel.yaml import YAML
 
 _profile_test_config = Path('/tmp/oxide-profile-tests')
 shutil.rmtree(_profile_test_config, ignore_errors=True)
@@ -13,23 +14,23 @@ from oxide.configclasses.evaluation import resolve_evaluation_profiles
 def complete_profile(profile_id='default'):
     return {
         'id': profile_id,
-        'sampling': {'duration': 5.0, 'interval': 1.0, 'drop_outliers': 1},
-        'thresholds': {
+        'monitoring': {'check_interval': 300},
+        'sampling': {'window': 5.0, 'interval': 1.0, 'outlier_drop': 1},
+        'metric_thresholds': {
             'ram': 6.0,
             'cpu': 150.0,
-            'uptime': 12.0,
-            'min_uptime': 30.0,
+            'uptime_hours': 12.0,
             'tps': 19.5,
             'tps_1m': 19.5,
             'tps_5m': 19.5,
             'tps_15m': 19.5,
             'mspt': 50.0,
-            'loaded_chunks': 0,
-            'loaded_entities': 0,
-            'gc_pause_ms': 200.0,
+            'chunks': 0,
+            'entities': 0,
+            'gc_pause': 200.0,
             'thread_peak': 500,
         },
-        'weights': {
+        'score_weights': {
             'ram': 2,
             'cpu': 2,
             'uptime': 1,
@@ -38,24 +39,29 @@ def complete_profile(profile_id='default'):
             'tps_5m': 1,
             'tps_15m': 1,
             'mspt': 3,
-            'loaded_chunks': 0,
-            'loaded_entities': 0,
-            'gc_pause_ms': 2,
+            'chunks': 0,
+            'entities': 0,
+            'gc_pause': 2,
             'thread_peak': 2,
         },
-        'restart': {'wait_seconds': 30, 'timeout': 120, 'online_interval': 2},
-        'schedule': {
-            'threshold_low_gap': 2,
-            'low_gap_minutes': 120,
-            'high_gap_minutes': 60,
-            'player_neutral_limit': 5,
-            'player_medium_limit': 15,
-            'player_low_delay_minutes': 30,
-            'player_medium_delay_minutes': 60,
-            'player_high_delay_minutes': 120,
-            'snap_minutes': [0, 30],
+        'restart': {
+            'min_server_uptime': 30.0,
+            'wait': 30,
+            'timeout': 120,
+            'online_check_interval': 2,
         },
-        'watch_interval': 300,
+        'schedule': {
+            'score_delay_cutoff': 2,
+            'low_score_delay': 120,
+            'high_score_delay': 60,
+            'low_players_max': 5,
+            'mid_players_max': 15,
+            'low_players_delay': 30,
+            'mid_players_delay': 60,
+            'high_players_delay': 120,
+            'restart_marks': [0, 30],
+            'countdown_minutes': [30, 10, 5, 1],
+        },
     }
 
 
@@ -65,8 +71,8 @@ def testProfileInheritanceOverridesOnlyNamedValues():
         {
             'id': 'conservative',
             'extends': 'default',
-            'restart': {'wait_seconds': 60},
-            'schedule': {'low_gap_minutes': 180},
+            'restart': {'wait': 60},
+            'schedule': {'low_score_delay': 180},
         },
     ])
 
@@ -74,6 +80,43 @@ def testProfileInheritanceOverridesOnlyNamedValues():
     assert profiles['conservative'].restart_wait_seconds == 60
     assert profiles['conservative'].low_gap_minutes == 180
     assert profiles['conservative'].threshold_ram == 6.0
+
+
+def testBundledProfilesKeepAllTuningAndSeparateCountdownFromClockMarks():
+    profile_file = Path(__file__).parents[1] / 'src' / 'oxide' / 'defaultconfigs' / 'profiles.yaml'
+    raw_profiles = YAML().load(profile_file.read_text(encoding='utf-8'))['profiles']
+
+    profile = resolve_evaluation_profiles(raw_profiles)['default']
+
+    assert profile.threshold_loaded_chunks == 300
+    assert profile.threshold_loaded_entities == 500
+    assert profile.weight_loaded_chunks == 1
+    assert profile.weight_loaded_entities == 1
+    assert profile.snap_minutes == [0, 30]
+    assert profile.countdown_minutes == [30, 10, 5, 1]
+
+
+def testRestartClockMarksAndCountdownAnnouncementsCanBeConfiguredSeparately():
+    profile = complete_profile()
+    profile['schedule']['restart_marks'] = [0, 15, 30, 45]
+    profile['schedule']['countdown_minutes'] = [20, 10, 3]
+
+    resolved = resolve_evaluation_profiles([profile])['default']
+
+    assert resolved.snap_minutes == [0, 15, 30, 45]
+    assert resolved.countdown_minutes == [20, 10, 3]
+
+
+def testMinuteMarkListsRejectOutOfRangeValues():
+    profile = complete_profile()
+    profile['schedule']['restart_marks'] = [60]
+
+    try:
+        resolve_evaluation_profiles([profile])
+    except ValueError as exc:
+        assert 'between 0 and 59' in str(exc)
+    else:
+        raise AssertionError('Minute marks above 59 should fail')
 
 
 def testRestartConfirmationSettingsDefaultAndCanBeOverridden():
@@ -109,7 +152,7 @@ def testRestartConfirmationSettingsMustBePositive():
 
 def testWeightsCannotBeNegative():
     profile = complete_profile()
-    profile['weights']['loaded_chunks'] = -1
+    profile['score_weights']['chunks'] = -1
 
     try:
         resolve_evaluation_profiles([profile])

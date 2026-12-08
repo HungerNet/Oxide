@@ -15,7 +15,7 @@ class SettingsManager:
         self.config_dir = Path(os.environ.get('OXIDE_CONFIG_DIR', '/home/container/config'))
         self.config_dir.mkdir(parents=True, exist_ok=True)
         self.config = loadConfig(GlobalConfig, runtime_path=str(self.config_dir / 'config.yaml'))
-        evaluation_config = loadConfig(EvaluationConfig, runtime_path=str(self.config_dir / 'evaluation.yaml'))
+        evaluation_config = loadConfig(EvaluationConfig, runtime_path=str(self.config_dir / 'profiles.yaml'))
         self.evaluation_profiles = resolve_evaluation_profiles(evaluation_config.profiles)
         self.evaluation = self.evaluation_profiles['default']
         self.logging = loadConfig(LoggingConfig, runtime_path=str(self.config_dir / 'logging.yaml'))

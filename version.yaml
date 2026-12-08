@@ -1,4 +1,5 @@
 run: true
-version: '1-dev.26'
+version: '1-dev.27'
 description: |
-  Moved some schedulers to HungerCore
+  - Improved profiles system
+  - Fixed evaluation metric for online time

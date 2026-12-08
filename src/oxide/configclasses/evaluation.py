@@ -8,8 +8,8 @@ from mapres import datamap, syntax
 
 @datamap.braces.config(recursive=True)
 class EvaluationConfig:
-    __user_config_path__ = 'config/evaluation.yaml'
-    __default_config_path__ = 'defaultconfigs/evaluation.yaml'
+    __user_config_path__ = 'config/profiles.yaml'
+    __default_config_path__ = 'defaultconfigs/profiles.yaml'
 
     profiles: list = 'profiles'
 
@@ -66,6 +66,7 @@ class EvaluationProfile:
     player_medium_delay_minutes: int = 60
     player_high_delay_minutes: int = 120
     snap_minutes: list = None
+    countdown_minutes: list = None
     watch_interval: int = 300
 
     def as_map(self):
@@ -81,27 +82,29 @@ EvaluatorConfig = EvaluationConfig
 
 
 _PROFILE_FIELDS = {
-    'sampling': {
-        'duration': ('sample_duration', (int, float)),
-        'interval': ('sample_interval', (int, float)),
-        'drop_outliers': ('sample_outlier_drop', int),
+    'monitoring': {
+        'check_interval': ('watch_interval', int),
     },
-    'thresholds': {
+    'sampling': {
+        'window': ('sample_duration', (int, float)),
+        'interval': ('sample_interval', (int, float)),
+        'outlier_drop': ('sample_outlier_drop', int),
+    },
+    'metric_thresholds': {
         'ram': ('threshold_ram', (int, float)),
         'cpu': ('threshold_cpu', (int, float)),
-        'uptime': ('threshold_uptime', (int, float)),
-        'min_uptime': ('threshold_min_uptime', (int, float)),
+        'uptime_hours': ('threshold_uptime', (int, float)),
         'tps': ('threshold_tps', (int, float)),
         'tps_1m': ('threshold_tps_1m', (int, float)),
         'tps_5m': ('threshold_tps_5m', (int, float)),
         'tps_15m': ('threshold_tps_15m', (int, float)),
         'mspt': ('threshold_mspt', (int, float)),
-        'loaded_chunks': ('threshold_loaded_chunks', int),
-        'loaded_entities': ('threshold_loaded_entities', int),
-        'gc_pause_ms': ('threshold_gc_pause_ms', (int, float)),
+        'chunks': ('threshold_loaded_chunks', int),
+        'entities': ('threshold_loaded_entities', int),
+        'gc_pause': ('threshold_gc_pause_ms', (int, float)),
         'thread_peak': ('threshold_thread_peak', int),
     },
-    'weights': {
+    'score_weights': {
         'ram': ('weight_ram', int),
         'cpu': ('weight_cpu', int),
         'uptime': ('weight_uptime', int),
@@ -110,26 +113,28 @@ _PROFILE_FIELDS = {
         'tps_5m': ('weight_tps_5m', int),
         'tps_15m': ('weight_tps_15m', int),
         'mspt': ('weight_mspt', int),
-        'loaded_chunks': ('weight_loaded_chunks', int),
-        'loaded_entities': ('weight_loaded_entities', int),
-        'gc_pause_ms': ('weight_gc_pause_ms', int),
+        'chunks': ('weight_loaded_chunks', int),
+        'entities': ('weight_loaded_entities', int),
+        'gc_pause': ('weight_gc_pause_ms', int),
         'thread_peak': ('weight_thread_peak', int),
     },
     'restart': {
-        'wait_seconds': ('restart_wait_seconds', int),
+        'min_server_uptime': ('threshold_min_uptime', (int, float)),
+        'wait': ('restart_wait_seconds', int),
         'timeout': ('restart_timeout', int),
-        'online_interval': ('restart_online_interval', int),
+        'online_check_interval': ('restart_online_interval', int),
     },
     'schedule': {
-        'threshold_low_gap': ('threshold_low_gap', int),
-        'low_gap_minutes': ('low_gap_minutes', int),
-        'high_gap_minutes': ('high_gap_minutes', int),
-        'player_neutral_limit': ('player_neutral_limit', int),
-        'player_medium_limit': ('player_medium_limit', int),
-        'player_low_delay_minutes': ('player_low_delay_minutes', int),
-        'player_medium_delay_minutes': ('player_medium_delay_minutes', int),
-        'player_high_delay_minutes': ('player_high_delay_minutes', int),
-        'snap_minutes': ('snap_minutes', list),
+        'score_delay_cutoff': ('threshold_low_gap', int),
+        'low_score_delay': ('low_gap_minutes', int),
+        'high_score_delay': ('high_gap_minutes', int),
+        'low_players_max': ('player_neutral_limit', int),
+        'mid_players_max': ('player_medium_limit', int),
+        'low_players_delay': ('player_low_delay_minutes', int),
+        'mid_players_delay': ('player_medium_delay_minutes', int),
+        'high_players_delay': ('player_high_delay_minutes', int),
+        'restart_marks': ('snap_minutes', list),
+        'countdown_minutes': ('countdown_minutes', list),
     },
 }
 
@@ -138,21 +143,9 @@ _OPTIONAL_PROFILE_FIELDS = {
         'unhealthy_evaluations': ('restart_unhealthy_evaluations', int),
         'recovery_evaluations': ('restart_recovery_evaluations', int),
     },
-    'schedule': {
-        'player_neutral_limit': ('player_neutral_limit', int),
-        'player_medium_limit': ('player_medium_limit', int),
-        'player_low_delay_minutes': ('player_low_delay_minutes', int),
-        'player_medium_delay_minutes': ('player_medium_delay_minutes', int),
-        'player_high_delay_minutes': ('player_high_delay_minutes', int),
-    },
 }
 
-_LEGACY_PROFILE_FIELDS = {
-    'thresholds': {'players'},
-    'weights': {'players'},
-}
-
-_ALLOWED_PROFILE_KEYS = set(_PROFILE_FIELDS) | {'watch_interval', 'extends'}
+_ALLOWED_PROFILE_KEYS = set(_PROFILE_FIELDS) | {'extends'}
 
 
 def _deep_merge(base, override):
@@ -179,8 +172,7 @@ def _validate_and_convert(profile_id, raw):
         if not isinstance(raw[section], Mapping):
             raise ValueError(f'evaluation profile {profile_id!r}.{section} must be a mapping')
         optional_fields = _OPTIONAL_PROFILE_FIELDS.get(section, {})
-        legacy_fields = _LEGACY_PROFILE_FIELDS.get(section, set())
-        unknown_fields = set(raw[section]) - (set(allowed) | set(optional_fields) | legacy_fields)
+        unknown_fields = set(raw[section]) - (set(allowed) | set(optional_fields))
         if unknown_fields:
             raise ValueError(
                 f'evaluation profile {profile_id!r}.{section} has unknown keys: '
@@ -223,18 +215,10 @@ def _validate_and_convert(profile_id, raw):
         for yaml_name in fields_map:
             if yaml_name not in section_data:
                 missing.append(f'{section}.{yaml_name}')
-    if 'watch_interval' not in raw:
-        missing.append('watch_interval')
     if missing:
         raise ValueError(
             f'evaluation profile {profile_id!r} is incomplete; missing: {", ".join(missing)}'
         )
-
-    if 'watch_interval' in raw:
-        value = raw['watch_interval']
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise ValueError(f'evaluation profile {profile_id!r}.watch_interval has an invalid value')
-        values['watch_interval'] = value
 
     profile = EvaluationProfile(**values)
 
@@ -265,37 +249,44 @@ def _validate_and_convert(profile_id, raw):
             'from low to medium to high'
         )
 
-    required = set(fields(profile)) - {'id', 'snap_minutes'}
     missing = []
     for field in fields(profile):
-        if field.name in {'id', 'snap_minutes'}:
+        if field.name in {'id', 'snap_minutes', 'countdown_minutes'}:
             continue
         value = getattr(profile, field.name)
         if value is None:
             missing.append(field.name)
     if missing:
         raise ValueError(f'evaluation profile {profile_id!r} is incomplete')
+    if profile.watch_interval < 1:
+        raise ValueError(f'evaluation profile {profile_id!r}.monitoring.check_interval must be at least 1')
+    if profile.snap_minutes is not None and any(
+        mark < 0 or mark > 59 for mark in profile.snap_minutes
+    ):
+        raise ValueError(f'evaluation profile {profile_id!r}.schedule.restart_marks must be between 0 and 59')
+    if profile.countdown_minutes is not None and any(mark < 0 for mark in profile.countdown_minutes):
+        raise ValueError(f'evaluation profile {profile_id!r}.schedule.countdown_minutes must be non-negative')
     return profile
 
 
 def resolve_evaluation_profiles(entries):
     if not isinstance(entries, list) or not entries:
-        raise ValueError('evaluation.yaml must contain a non-empty profiles list')
+        raise ValueError('profiles.yaml must contain a non-empty profiles list')
 
     raw_profiles = {}
     for index, entry in enumerate(entries):
         if not isinstance(entry, Mapping):
-            raise ValueError(f'evaluation.yaml profiles[{index}] must be a mapping')
+            raise ValueError(f'profiles.yaml profiles[{index}] must be a mapping')
         profile_id = entry.get('id')
         if not isinstance(profile_id, str) or not profile_id.strip():
-            raise ValueError(f'evaluation.yaml profiles[{index}] must have a non-empty id')
+            raise ValueError(f'profiles.yaml profiles[{index}] must have a non-empty id')
         profile_id = profile_id.strip()
         if profile_id in raw_profiles:
             raise ValueError(f'evaluation profile ID is duplicated: {profile_id}')
         raw_profiles[profile_id] = dict(entry)
 
     if 'default' not in raw_profiles:
-        raise ValueError('evaluation.yaml must contain a profile named default')
+        raise ValueError('profiles.yaml must contain a profile named default')
 
     resolved_raw = {}
 

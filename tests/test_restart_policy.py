@@ -46,6 +46,19 @@ def testZeroWeightMetricsDoNotProduceFlags():
     assert result['reasons'] == []
 
 
+def testUptimeWeightStartsAtConfiguredHourThreshold():
+    evaluator = Evaluator(EvaluationProfile(), MessagesConfig())
+
+    below = evaluator.evaluate(sample_metrics(uptime_seconds=12 * 60 * 60 - 1))
+    at_threshold = evaluator.evaluate(sample_metrics(uptime_seconds=12 * 60 * 60))
+
+    assert below['score'] == 0
+    assert below['reasons'] == []
+    assert at_threshold['score'] == 1
+    assert at_threshold['reasons'][0].startswith('Uptime:')
+    assert '>=' in at_threshold['reasons'][0]
+
+
 def testBreachedTpsWindowsContributeOnlyTheirHighestWeight():
     evaluator = Evaluator(EvaluationProfile(), MessagesConfig())
     metrics = sample_metrics(tps=19, tps_1m=19, tps_5m=19, tps_15m=19)
@@ -126,7 +139,7 @@ def testRecoveredScheduledRestartIsCancelledBeforeRestart():
         server = FakeServer()
         router = FakeRouter()
         webhook = FakeWebhook()
-        config = SimpleNamespace(snap_minutes=None, watch_interval=1)
+        config = SimpleNamespace(snap_minutes=None, countdown_minutes=[], watch_interval=1)
         performer = ActionPerformer(server, router, config, webhook=webhook)
         checks = 0
 

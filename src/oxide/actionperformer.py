@@ -68,6 +68,7 @@ class ActionPerformer:
         now = datetime.now(tz=self.timezone)
         target = now + timedelta(minutes=minimum_minutes)
         snap_minutes = self.config.snap_minutes or ()
+        countdown_minutes = self.config.countdown_minutes or ()
 
         if snap_minutes:
             target = snapDateTime(target, snap_minutes)
@@ -93,7 +94,7 @@ class ActionPerformer:
             remaining_seconds = max(0, int(remaining.total_seconds()))
             remaining_minutes = remaining_seconds // 60
 
-            if remaining_minutes in snap_minutes and remaining_minutes not in announced_minutes:
+            if remaining_minutes in countdown_minutes and remaining_minutes not in announced_minutes:
                 plural = '' if remaining_minutes == 1 else 's'
                 message = self.router.messages.minute_template
                 self.router.broadcast(message, n=remaining_minutes, s=plural)

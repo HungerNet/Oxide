@@ -1,0 +1,63 @@
+# Profiles are complete settings bundles. Use `extends` to override selected values.
+# Monitoring controls evaluation frequency; sampling controls each metric snapshot.
+# Metric thresholds flag unhealthy values; score weights control how strongly each flag counts.
+profiles:
+  - id: default
+    monitoring:
+      check_interval: 300       # Seconds between evaluations and recovery checks.
+
+    sampling:
+      window: 5.0               # Length of each metric sampling window.
+      interval: 1.0             # Time between samples inside a window.
+      outlier_drop: 1           # Number of high and low samples to discard.
+
+    metric_thresholds:
+      ram: 6                    # Flag when used RAM exceeds this many GiB.
+      cpu: 150                  # Flag when CPU usage exceeds this percentage.
+      uptime_hours: 12          # Add uptime weight after this many hours online.
+      tps: 19.5                 # Current TPS threshold.
+      tps_1m: 19.5              # One-minute TPS threshold.
+      tps_5m: 19.5              # Five-minute TPS threshold.
+      tps_15m: 19.5             # Fifteen-minute TPS threshold.
+      mspt: 50                  # Flag when milliseconds per tick exceeds this value.
+      chunks: 300               # Total loaded chunks across worlds.
+      entities: 500             # Total loaded entities across worlds.
+      gc_pause: 200             # Last GC pause, ms.
+      thread_peak: 500          # Peak thread count.
+
+    score_weights:
+      # A value of 0 disables that metric. Breached weights add to the health score.
+      ram: 2
+      cpu: 2
+      uptime: 1
+      tps: 3                    # TPS windows contribute only their highest breached weight.
+      tps_1m: 1
+      tps_5m: 1
+      tps_15m: 1
+      mspt: 3
+      chunks: 1
+      entities: 1
+      gc_pause: 2
+      thread_peak: 2
+
+    # Restart times are seconds; minimum server uptime is minutes.
+    restart:
+      min_server_uptime: 30
+      wait: 30
+      timeout: 120                       # Per readiness check.
+      online_check_interval: 2
+      unhealthy_evaluations: 2           # Consecutive unhealthy checks before acting.
+      recovery_evaluations: 2            # Healthy checks to cancel.
+
+    schedule:
+      # Delays are minutes. The larger score/player delay wins.
+      score_delay_cutoff: 2              # At/below uses low; above uses high.
+      low_score_delay: 120
+      high_score_delay: 60
+      low_players_max: 5                 # Inclusive upper bounds.
+      mid_players_max: 15
+      low_players_delay: 30
+      mid_players_delay: 60
+      high_players_delay: 120
+      restart_marks: [0, 30]             # Clock minute marks.
+      countdown_minutes: [30, 10, 5, 1]  # Remaining time to announce.

@@ -36,7 +36,7 @@ The egg defaults to the `main` branch and enables startup auto-updates. Set `AUT
 
 Oxide clears the terminal once during startup and keeps concurrent server output readable through server labels. The default prefixes include both the display name and stable Oxide ID, for example `[INFO] [SMP/smp]`. Prefix templates are configurable in `logging.yaml` and can reference `{{display_name}}` and `{{oxide_id}}`. Terminal file logs share `Oxide_<date>.log`, with the server label included before the message.
 
-The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `evaluation.yaml` contains named evaluation, scheduling, and restart profiles. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
+The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `profiles.yaml` contains named monitoring and restart profiles. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook
 Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:
@@ -81,32 +81,31 @@ Every webhook payload includes `oxide_id`, the Oxide server ID from the matching
 
 ## Evaluation Profiles
 
-Add profiles to `evaluation.yaml` and select one with `evaluation-profile` in `config.yaml`. Omit `evaluation-profile` to use `default`. A profile may use `extends` to inherit another complete profile and override only selected sections:
+Add profiles to `profiles.yaml` and select one with `evaluation-profile` in `config.yaml`. Omit `evaluation-profile` to use `default`. A profile may use `extends` to inherit another complete profile and override only selected sections:
 
 ```yaml
 profiles:
   - id: default
-    # Complete sampling, thresholds, weights, restart, schedule, and watch_interval values
 
   - id: conservative
     extends: default
     restart:
-      wait_seconds: 60
+      wait: 60
     schedule:
-      low_gap_minutes: 180
+      low_score_delay: 180
 ```
 
-Unknown profile IDs and inheritance cycles stop Oxide startup. Derived profiles must resolve to complete effective values after inheritance.
+Each profile is grouped into `monitoring`, `sampling`, `metric_thresholds`, `score_weights`, `restart`, and `schedule`. Derived profiles inherit every omitted value; unknown IDs, unknown keys, and inheritance cycles stop Oxide startup. The default profile documents each option and its units. Existing `evaluation.yaml` files are not migrated automatically: move the file to `profiles.yaml` and rename its keys to match the new sections.
 
 ### Restart Decisions
 
-Each breached metric adds its configured weight to the evaluation score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score.
+Each breached metric adds its configured weight to the health score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score. `metric_thresholds.uptime_hours` adds its weight once the server has been online for at least that many hours. `restart.min_server_uptime` remains a separate guard against restarting soon after a boot.
 
-Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `watch_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers, and older profiles that omit them use these defaults.
+Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval_seconds`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers.
 
-After confirmation, the existing action policy applies: insufficient uptime suppresses a restart, and no players online allows an immediate restart. With players online, Oxide uses the greater of the health-score delay (`low_gap_minutes` or `high_gap_minutes`) and a configurable player tier: `player_neutral_limit` / `player_low_delay_minutes`, `player_medium_limit` / `player_medium_delay_minutes`, and `player_high_delay_minutes`.
+After confirmation, no players online allows an immediate restart. With players online, Oxide uses the greater of the score delay and player-count delay. `score_delay_cutoff` selects the low or high score delay. `low_players_max` and `mid_players_max` set inclusive player-count bounds; higher counts use the high-player delay. All delay values are minutes.
 
-Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, and 120 minutes. They are scheduling protection only: player count does not add or subtract health score points. Configure `player_neutral_limit`, `player_medium_limit`, `player_low_delay_minutes`, `player_medium_delay_minutes`, and `player_high_delay_minutes` in the `schedule` section.
+Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, and 120 minutes. Player count affects scheduling only, not the health score. `restart_marks` sets clock-minute choices; `countdown_minutes` sets remaining-time announcements. `sampling.outlier_drop` is removed from both ends of each sample window.
 
 ## Callable Maps in Messages
 

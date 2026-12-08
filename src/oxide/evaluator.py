@@ -18,7 +18,10 @@ class Evaluator:
             if value is None or weight <= 0:
                 return False
 
-            bad = value > threshold if compare == '>' else value < threshold
+            if compare == '>=':
+                bad = value >= threshold
+            else:
+                bad = value > threshold if compare == '>' else value < threshold
             if bad:
                 if count_weight:
                     score += weight
@@ -34,8 +37,8 @@ class Evaluator:
 
         uptime_seconds = metrics['uptime_seconds']
         if uptime_seconds is not None:
-            uptime_minutes = uptime_seconds / 60
-            check('uptime', uptime_minutes, self.config.threshold_uptime, self.config.weight_uptime, '<')
+            uptime_hours = uptime_seconds / 3600
+            check('uptime', uptime_hours, self.config.threshold_uptime, self.config.weight_uptime, '>=')
 
         tps_weight = 0
         for name, value, threshold, weight in (
