@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.28'
+version: '1-dev.29'
 description: |
   - Message templates now use `$()` consistently
   - Stale brace-call examples were removed
