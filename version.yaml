@@ -1,5 +1,4 @@
 run: true
 version: '1-dev.25'
 description: |
-  - Added configurable player-count scheduling tiers
-  - Removed player count from health-score evaluation and message reasons
+  Moved some schedulers to HungerCore

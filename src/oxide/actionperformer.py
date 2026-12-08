@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timedelta
+from hungercore.utils import snapDateTime
 
 
 class ActionPerformer:
@@ -66,16 +67,10 @@ class ActionPerformer:
     async def scheduleRestart(self, minimum_minutes, *, recovery_check=None, recovery_interval=None):
         now = datetime.now(tz=self.timezone)
         target = now + timedelta(minutes=minimum_minutes)
+        snap_minutes = self.config.snap_minutes or ()
 
-        if self.config.snap_minutes:
-            snap_minutes = sorted(set(self.config.snap_minutes))
-            snap_step = snap_minutes[-1] if snap_minutes else 30
-            target = target.replace(second=0, microsecond=0)
-            remainder = target.minute % snap_step
-            if remainder:
-                target = target + timedelta(minutes=snap_step - remainder)
-            if target <= now:
-                target = target + timedelta(minutes=snap_step)
+        if snap_minutes:
+            target = snapDateTime(target, snap_minutes)
 
         time_string = target.strftime('%I:%M %p')
         self.router.info(self.router.messages.scheduled, time=time_string)
@@ -98,7 +93,7 @@ class ActionPerformer:
             remaining_seconds = max(0, int(remaining.total_seconds()))
             remaining_minutes = remaining_seconds // 60
 
-            if remaining_minutes in self.config.snap_minutes and remaining_minutes not in announced_minutes:
+            if remaining_minutes in snap_minutes and remaining_minutes not in announced_minutes:
                 plural = '' if remaining_minutes == 1 else 's'
                 message = self.router.messages.minute_template
                 self.router.broadcast(message, n=remaining_minutes, s=plural)

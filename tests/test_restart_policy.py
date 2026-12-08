@@ -126,7 +126,7 @@ def testRecoveredScheduledRestartIsCancelledBeforeRestart():
         server = FakeServer()
         router = FakeRouter()
         webhook = FakeWebhook()
-        config = SimpleNamespace(snap_minutes=[], watch_interval=1)
+        config = SimpleNamespace(snap_minutes=None, watch_interval=1)
         performer = ActionPerformer(server, router, config, webhook=webhook)
         checks = 0
 
