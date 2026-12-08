@@ -2,6 +2,8 @@
 #                               MAP USAGE GUIDE
 # ─────────────────────────────────────────────────────────────────────────────
 # Messages can use every map in the active Oxide message stack.
+# Config, logging, messages, and profiles provide values; only logging and message strings are resolved.
+# Config values, including credentials, are visible to those templates.
 #
 # 1. Colors: <color>, where color is a static color-map key.
 #    Examples: <red> <green> <yellow> <white> <reset>
@@ -22,12 +24,12 @@
 # 5. Time: %field%
 #    Examples: %hh%:%mm%:%ss% %YYYY%-%MM%-%DD% %weekday%
 #
-# 6. String transforms: {{strings.function(field)}} or {{function(field)}}
-#    Examples: {{strings.upper(oxide_id)}} {{trim(display_name)}}
+# 6. String transforms: $(strings.function(field)) or $(function(field))
+#    Examples: $(strings.upper(oxide_id)) $(trim(display_name))
 #    Available functions: upper, lower, title, capitalize, trim
 #
-# 7. Math: {{math.function(value, ...)}} or {{function(value, ...)}}
-#    Examples: {{math.round(tps, 2)}} {{abs(cpu_delta)}} {{min(a, b)}}
+# 7. Math: $(math.function(value, ...)) or $(function(value, ...))
+#    Examples: $(math.round(tps, 2)) $(abs(cpu_delta)) $(min(a, b))
 #    Numeric literals and quoted strings are supported; round uses half-up.
 #
 # Template values supplied by the caller can also be used, such as:
@@ -50,18 +52,18 @@ logging:
   no_restart: 'The server does not need to restart.'
 
 reasons:
-  ram: 'RAM: {{round(value, 1)}} > {{round(threshold, 1)}} GiB'
-  cpu: 'CPU: {{round(value, 1, True)}} > {{round(threshold, 1, True)}}%'
-  uptime: 'Uptime: {{round(value, 1, True)}} hours >= {{round(threshold, 1, True)}} hours'
-  tps: 'TPS: {{round(value, 1)}} < {{round(threshold, 1)}}'
-  tps_1m: 'TPS (1m): {{round(value, 1)}} < {{round(threshold, 1)}}'
-  tps_5m: 'TPS (5m): {{round(value, 1)}} < {{round(threshold, 1)}}'
-  tps_15m: 'TPS (15m): {{round(value, 1)}} < {{round(threshold, 1)}}'
-  mspt: 'MSPT: {{round(value, 1)}} > {{round(threshold, 1)}} ms'
-  loaded_chunks: 'Chunks: {{round(value, 1)}} > {{round(threshold, 1)}}'
-  loaded_entities: 'Entities: {{round(value, 1)}} > {{round(threshold, 1)}}'
-  gc_pause_ms: 'GC Pause: {{round(value, 1)}} > {{round(threshold, 1)}} ms'
-  thread_peak: 'Thread Peak: {{round(value, 1)}} > {{round(threshold, 1)}}'
+  ram: 'RAM: $(round(value, 1)) > $(round(threshold, 1)) GiB'
+  cpu: 'CPU: $(round(value, 1, True)) > $(round(threshold, 1, True))%'
+  uptime: 'Uptime: $(round(value, 1, True)) hours >= $(round(threshold, 1, True)) hours'
+  tps: 'TPS: $(round(value, 1)) < $(round(threshold, 1))'
+  tps_1m: 'TPS (1m): $(round(value, 1)) < $(round(threshold, 1))'
+  tps_5m: 'TPS (5m): $(round(value, 1)) < $(round(threshold, 1))'
+  tps_15m: 'TPS (15m): $(round(value, 1)) < $(round(threshold, 1))'
+  mspt: 'MSPT: $(round(value, 1)) > $(round(threshold, 1)) ms'
+  loaded_chunks: 'Chunks: $(round(value, 1)) > $(round(threshold, 1))'
+  loaded_entities: 'Entities: $(round(value, 1)) > $(round(threshold, 1))'
+  gc_pause_ms: 'GC Pause: $(round(value, 1)) > $(round(threshold, 1)) ms'
+  thread_peak: 'Thread Peak: $(round(value, 1)) > $(round(threshold, 1))'
 
 restarts:
   scheduled_restart_cancelled: 'Scheduled restart cancelled because the server recovered.'

@@ -1,12 +1,18 @@
 from mapres import MapResolver, maps
 
+from .templatepolicy import getTemplateSources, resolveTemplate
+
 
 class Evaluator:
-    def __init__(self, config, messages):
+    def __init__(self, config, messages, template_sources=None):
         self.config = config
         self.messages = messages
         self.resolver = MapResolver()
-        self.resolver.layers.add_layer([messages, maps.math, maps.strings])
+        self.resolver.layers.add_layer([maps.math, maps.strings])
+        self.template_sources = template_sources or getTemplateSources(
+            messages=messages,
+            profiles=config,
+        )
 
     def evaluate(self, metrics):
         score = 0
@@ -26,9 +32,13 @@ class Evaluator:
                 if count_weight:
                     score += weight
                 template = getattr(self.messages, f'reason_{name}')
-                reasons.append(self.resolver.res(
+                reasons.append(resolveTemplate(
+                    'messages',
                     template,
-                    extra_maps={'value': value, 'threshold': threshold},
+                    self.template_sources,
+                    resolver=self.resolver,
+                    value=value,
+                    threshold=threshold,
                 ))
             return bad
 

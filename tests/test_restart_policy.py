@@ -47,7 +47,9 @@ def testZeroWeightMetricsDoNotProduceFlags():
 
 
 def testUptimeWeightStartsAtConfiguredHourThreshold():
-    evaluator = Evaluator(EvaluationProfile(), MessagesConfig())
+    messages = MessagesConfig()
+    messages.reason_uptime = 'Uptime: $(round(value, 1, True)) hours >= $(round(threshold, 1, True)) hours'
+    evaluator = Evaluator(EvaluationProfile(), messages)
 
     below = evaluator.evaluate(sample_metrics(uptime_seconds=12 * 60 * 60 - 1))
     at_threshold = evaluator.evaluate(sample_metrics(uptime_seconds=12 * 60 * 60))

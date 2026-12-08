@@ -5,6 +5,7 @@ from hungercore import MessageRouter
 from mapres import MapResolver, datamap, maps
 
 from .settings import settings
+from .templatepolicy import getTemplateSources, resolveTemplate
 
 
 @datamap.braces
@@ -25,24 +26,30 @@ class Router:
         self.res = self.resolver.res
         self.tz = ZoneInfo(self.logging.timezone)
 
-        logger_name = self.logging.logger_name or 'Oxide'
         server_context = _ServerContext(
             display_name=getattr(server_config, 'display_name', 'Oxide'),
             oxide_id=getattr(server_config, 'oxide_id', 'unknown'),
         )
-        common_maps = [
-            server_context,
-            evaluation_profile,
-            maps.time(self.logging.timezone),
-            maps.strings,
-            maps.math,
+        template_sources = getTemplateSources(
             self.config,
             self.logging,
             self.messages,
-            self.evaluation,
-            self.watcher,
+            evaluation_profile,
+        )
+        common_maps = [
+            server_context,
+            *template_sources,
+            maps.time(self.logging.timezone),
+            maps.math,
+            maps.strings,
         ]
         common_maps = [map_ for map_ in common_maps if map_ is not None]
+        logger_name = resolveTemplate(
+            'logging',
+            self.logging.logger_name or 'Oxide',
+            common_maps,
+            resolver=self.resolver,
+        )
         servers = [server]
 
         self.router = MessageRouter(

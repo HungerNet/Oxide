@@ -111,4 +111,4 @@ Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, an
 
 Oxide registers MapRes's string and math maps for message and logging templates. String operations include `upper`, `lower`, `title`, `capitalize`, and `trim`; math operations include `round`, `abs`, `floor`, `ceil`, `min`, and `max`.
 
-Arguments can be map keys/paths, numeric literals, or quoted string literals. For example, `{{strings.upper(oxide_id)}}`, `{{math.round(tps, 2)}}`, and `{{round(4.25629, 2)}}`. Numeric map values and numeric strings can be used by math operations. `round` uses decimal half-up behavior. Nested calls are not supported.
+Arguments can be map keys/paths, numeric literals, or quoted string literals. Callable templates use `$(...)`; for example, `$(strings.upper(oxide_id))`, `$(math.round(tps, 2))`, and `$(round(4.25629, 2))`. Numeric map values and numeric strings can be used by math operations. `round` uses decimal half-up behavior. Nested calls are not supported.

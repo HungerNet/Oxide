@@ -11,6 +11,7 @@ from .metricfetcher import MetricFetcher
 from .actionperformer import ActionPerformer
 from .router import Router
 from .settings import settings
+from .templatepolicy import getTemplateSources
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,17 @@ class OxideServerInstance:
         self.router = None
         self.fetcher = None
         self.profile = settings.evaluation_profiles[server_config.evaluation_profile]
-        self.evaluator = Evaluator(self.profile, settings.messages)
+        self.template_sources = getTemplateSources(
+            settings.config,
+            settings.logging,
+            settings.messages,
+            self.profile,
+        )
+        self.evaluator = Evaluator(
+            self.profile,
+            settings.messages,
+            template_sources=self.template_sources,
+        )
         self.action = None
         self.consecutive_failures = 0
 

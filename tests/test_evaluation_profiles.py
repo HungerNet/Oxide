@@ -192,7 +192,7 @@ def testEvaluatorReasonUsesCallableMathRound():
 
     @datamap.braces
     class TestMessages:
-        reason_ram: str = 'RAM: {{round(value, 1)}} exceeded its threshold of {{round(threshold, 1)}} GiB'
+        reason_ram: str = 'RAM: $(round(value, 1)) exceeded its threshold of $(round(threshold, 1)) GiB'
 
     profile = complete_profile()
     resolved_profiles = resolve_evaluation_profiles([profile])
