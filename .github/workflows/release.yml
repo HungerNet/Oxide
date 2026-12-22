@@ -11,7 +11,32 @@ permissions:
   id-token: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      # Same install as the egg, so incompatible dependency versions fail here too.
+      - name: Install Oxide
+        run: |
+          pip install uv
+          uv sync --no-dev --inexact --python "$(command -v python3)"
+          uv pip install pytest
+
+      - name: Run tests
+        run: .venv/bin/python -m pytest
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     if: ${{ !contains(github.event.head_commit.message, 'Merge pull request') }}
 

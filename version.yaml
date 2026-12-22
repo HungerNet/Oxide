@@ -1,8 +1,4 @@
 run: true
 version: '1-dev.31'
 description: |
-  - Countdown messages are now sent on time instead of up to 59 seconds early
-  - Restart broadcasts show `[Oxide]` once and say "5 seconds", not "5 second"
-  - `{{zone}}` shows the right time zone abbreviation; in an existing `messages.yaml`, replace `CDT` with `{{zone}}`
-  - Every placeholder listed in `messages.yaml`, such as `{{server_name}}` and `$(upper(oxide_id))`, now works
-  - The README uses the current setting names
+  - Releases are now published only after every test passes; Oxide itself is unchanged
