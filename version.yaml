@@ -1,8 +1,8 @@
 run: true
 version: '1-dev.30'
 description: |
-  - CPU and RAM are now read fresh for every sample instead of staying frozen
-  - Each server is monitored independently: one that is offline, lagging, or failing to restart no longer stops Oxide
-  - Fresh installs now get compatible HungerCore and MapRes versions
-  - Unavailable TPS (`-1`) is no longer treated as bad TPS
-  - Chunk and entity scoring is off by default; existing `profiles.yaml` files keep their current weights
+  - Countdown messages are now sent on time instead of up to 59 seconds early
+  - Restart broadcasts show `[Oxide]` once and say "5 seconds", not "5 second"
+  - `{{zone}}` shows the right time zone abbreviation; in an existing `messages.yaml`, replace `CDT` with `{{zone}}`
+  - Every placeholder listed in `messages.yaml`, such as `{{server_name}}` and `$(upper(oxide_id))`, now works
+  - The README uses the current setting names

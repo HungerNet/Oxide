@@ -1,4 +1,5 @@
 import asyncio
+import math
 from datetime import datetime, timedelta
 
 from calagoapi.utils.exceptions import CalagoAPIError
@@ -97,16 +98,16 @@ class ActionPerformer:
         if snap_minutes:
             target = snapDateTime(target, snap_minutes)
 
+        previous = math.ceil((target - now).total_seconds()) + 1
         time_string = target.strftime('%I:%M %p')
-        self.router.info(self.router.messages.scheduled, time=time_string)
-        await self._broadcast(self.router.messages.broadcast_restart_at, time=time_string)
+        zone = target.strftime('%Z')
+        self.router.info(self.router.messages.scheduled, time=time_string, zone=zone)
+        await self._broadcast(self.router.messages.broadcast_restart_at, time=time_string, zone=zone)
         await self.notifyWebhook('restartScheduled', time=time_string)
 
         loop = asyncio.get_running_loop()
         interval = max(1, recovery_interval or self.config.watch_interval)
         next_recovery_check = loop.time() + interval
-        announced_minutes = set()
-        announced_seconds = set()
         while datetime.now(tz=self.timezone) < target:
             if recovery_check is not None and loop.time() >= next_recovery_check:
                 if await recovery_check():
@@ -114,29 +115,31 @@ class ActionPerformer:
                     return False
                 next_recovery_check = loop.time() + interval
 
-            remaining = target - datetime.now(tz=self.timezone)
-            remaining_seconds = max(0, int(remaining.total_seconds()))
-            remaining_minutes = remaining_seconds // 60
+            # Announce a mark only once it is reached, that is, passed since the previous check.
+            seconds = math.ceil(self._secondsUntil(target))
+            minutes = math.ceil(seconds / 60)
+            if minutes in countdown_minutes and minutes * 60 < previous:
+                await self._announce(self.router.messages.minute_template, minutes)
+            if 0 < seconds <= 10 and seconds < previous:
+                await self._announce(self.router.messages.second_template, seconds)
+            previous = seconds
 
-            if remaining_minutes in countdown_minutes and remaining_minutes not in announced_minutes:
-                plural = '' if remaining_minutes == 1 else 's'
-                message = self.router.messages.minute_template
-                await self._broadcast(message, n=remaining_minutes, s=plural)
-                self.router.origin(message, n=remaining_minutes, s=plural)
-                announced_minutes.add(remaining_minutes)
-
-            if 0 < remaining_seconds <= 10 and remaining_seconds not in announced_seconds:
-                await self._broadcast(self.router.messages.second_template, n=remaining_seconds, s='')
-                self.router.origin(self.router.messages.second_template, n=remaining_seconds, s='')
-                announced_seconds.add(remaining_seconds)
-
-            await asyncio.sleep(1)
+            # Wake when the next whole second is reached.
+            await asyncio.sleep(max(0, self._secondsUntil(target)) % 1 or 0.01)
 
         if recovery_check is not None and await recovery_check():
             await self._cancelScheduledRestart(time_string)
             return False
 
         return await self.restartNow()
+
+    def _secondsUntil(self, target):
+        return (target - datetime.now(tz=self.timezone)).total_seconds()
+
+    async def _announce(self, template, n):
+        plural = '' if n == 1 else 's'
+        await self._broadcast(template, n=n, s=plural)
+        self.router.origin(template, n=n, s=plural)
 
     async def _cancelScheduledRestart(self, time_string):
         message = self.router.messages.scheduled_restart_cancelled

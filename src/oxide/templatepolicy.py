@@ -1,4 +1,4 @@
-from mapres import MapResolver
+from mapres import MapResolver, datamap, syntax
 
 
 TEMPLATE_POLICY = {
@@ -7,6 +7,47 @@ TEMPLATE_POLICY = {
     'messages': {'gives': True, 'receives': True},
     'profiles': {'gives': True, 'receives': False},
 }
+
+
+@datamap.braces
+class ServerContext:
+    display_name: str = 'Oxide'
+    oxide_id: str = 'unknown'
+    server_name: str = 'Oxide'
+    server_id: str = ''
+    server_domain: str = ''
+    server_port: int = 25565
+    bridge_url: str = ''
+
+
+def getServerContext(server_config=None):
+    if server_config is None:
+        return ServerContext()
+    return ServerContext(
+        display_name=server_config.display_name,
+        oxide_id=server_config.oxide_id,
+        server_name=server_config.display_name,
+        server_id=server_config.server_id,
+        server_domain=server_config.server_ip,
+        server_port=server_config.server_port,
+        bridge_url=server_config.bridge_url,
+    )
+
+
+class CallArguments:
+    '''Lets functions such as $(upper(oxide_id)) read a map whose own syntax is {{field}}.'''
+
+    __syntax__ = syntax.paren_dollars
+
+    def __init__(self, source):
+        self.source = source
+
+    def as_map(self):
+        return self.source.as_map()
+
+
+def withCallArguments(sources):
+    return [*sources, *(CallArguments(source) for source in sources)]
 
 
 def getTemplateSources(config=None, logging=None, messages=None, profiles=None):

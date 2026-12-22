@@ -39,7 +39,7 @@ Oxide clears the terminal once during startup and keeps concurrent server output
 The YAML files in `src/oxide/defaultconfigs/` are the packaged defaults. MapRes copies each one into `/home/container/config/` on first startup and fills missing keys with defaults without replacing overrides. The runtime files are not committed as duplicate defaults: `config.yaml` contains server/API/webhook settings, `logging.yaml` contains logging and terminal settings, and `profiles.yaml` contains named monitoring and restart profiles. `OXIDE_CONFIG_DIR` can override this path for non-container installs.
 
 ## HungerNet Bot Webhook
-Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `BRIDGE_WEBHOOK_TOKEN` in HungerNet Bot. For example:
+Set `hungernetbot.enabled` to `True`, `hungernetbot.url` to the Bot's `/webhook` endpoint, and `hungernetbot.token` to the same secret configured as `webhook-secrets.hungercore` in HungerNet Bot's `data/config.yaml`. For example:
 
 ```yaml
 hungernetbot:
@@ -103,14 +103,14 @@ Each profile is grouped into `monitoring`, `sampling`, `metric_thresholds`, `sco
 
 Each breached metric adds its configured weight to the health score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. Metrics that HungerBridge reports as unavailable (`-1`) are ignored. Chunk and entity counts are off by default because they grow with the number of players; choose thresholds that fit your server before giving them a weight. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score. `metric_thresholds.uptime_hours` adds its weight once the server has been online for at least that many hours. `restart.min_server_uptime` remains a separate guard against restarting soon after a boot.
 
-Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval_seconds`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers.
+Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers.
 
 After confirmation, no players online allows an immediate restart. With players online, Oxide uses the greater of the score delay and player-count delay. `score_delay_cutoff` selects the low or high score delay. `low_players_max` and `mid_players_max` set inclusive player-count bounds; higher counts use the high-player delay. All delay values are minutes.
 
-Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, and 120 minutes. Player count affects scheduling only, not the health score. `restart_marks` sets clock-minute choices; `countdown_minutes` sets remaining-time announcements. `sampling.outlier_drop` is removed from both ends of each sample window.
+Player tiers default to 1–5, 6–15, and 16+ players with delays of 30, 60, and 120 minutes. Player count affects scheduling only, not the health score. `restart_marks` sets clock-minute choices; `countdown_minutes` sets remaining-time announcements. Restart times use the `timezone` in `logging.yaml`; `{{zone}}` in `messages.yaml` shows its current abbreviation, such as `CST` or `CDT`. `sampling.outlier_drop` is removed from both ends of each sample window.
 
 ## Callable Maps in Messages
 
 Oxide registers MapRes's string and math maps for message and logging templates. String operations include `upper`, `lower`, `title`, `capitalize`, and `trim`; math operations include `round`, `abs`, `floor`, `ceil`, `min`, and `max`.
 
-Arguments can be map keys/paths, numeric literals, or quoted string literals. Callable templates use `$(...)`; for example, `$(strings.upper(oxide_id))`, `$(math.round(tps, 2))`, and `$(round(4.25629, 2))`. Numeric map values and numeric strings can be used by math operations. `round` uses decimal half-up behavior. Nested calls are not supported.
+Arguments can be map keys/paths, numeric literals, or quoted string literals. Callable templates use `$(...)`; for example, `$(strings.upper(oxide_id))`, `$(math.round(threshold_ram, 2))`, and `$(round(4.25629, 2))`. Numeric map values and numeric strings can be used by math operations. `round` uses decimal half-up behavior. Nested calls are not supported.

@@ -29,15 +29,16 @@
 #    Available functions: upper, lower, title, capitalize, trim
 #
 # 7. Math: $(math.function(value, ...)) or $(function(value, ...))
-#    Examples: $(math.round(tps, 2)) $(abs(cpu_delta)) $(min(a, b))
+#    Examples: $(math.round(threshold_ram, 2)) $(min(weight_ram, weight_cpu)) $(abs(-5))
 #    Numeric literals and quoted strings are supported; round uses half-up.
 #
-# Template values supplied by the caller can also be used, such as:
-#    {{value}} {{threshold}} {{time}} {{metrics}} {{n}} {{s}}
+# Some messages also receive their own values:
+#    Reasons: {{value}} {{threshold}}     Sampling failure: {{metrics}}
+#    Restart times: {{time}} {{zone}} (such as CST)     Countdowns: {{n}} {{s}}
 
 prefix: '<blue>[<aqua>{{brand_name}}<blue>]'
 
-broadcast_restart_at: '{{prefix}} The server will restart at {{time}} CDT.'
+broadcast_restart_at: '{{prefix}} The server will restart at {{time}} {{zone}}.'
 
 broadcast_templates:
   minutes: '{{prefix}} Restart in {{n}} minute{{s}}!'

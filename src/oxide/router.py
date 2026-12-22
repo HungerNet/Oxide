@@ -2,16 +2,15 @@ from zoneinfo import ZoneInfo
 
 from calagoapi_minecraft import MinecraftServer
 from hungercore import MessageRouter
-from mapres import MapResolver, datamap, maps
+from mapres import MapResolver, maps
 
 from .settings import settings
-from .templatepolicy import getTemplateSources, resolveTemplate
-
-
-@datamap.braces
-class _ServerContext:
-    display_name: str = 'Oxide'
-    oxide_id: str = 'unknown'
+from .templatepolicy import (
+    getServerContext,
+    getTemplateSources,
+    resolveTemplate,
+    withCallArguments,
+)
 
 
 class Router:
@@ -26,10 +25,6 @@ class Router:
         self.res = self.resolver.res
         self.tz = ZoneInfo(self.logging.timezone)
 
-        server_context = _ServerContext(
-            display_name=getattr(server_config, 'display_name', 'Oxide'),
-            oxide_id=getattr(server_config, 'oxide_id', 'unknown'),
-        )
         template_sources = getTemplateSources(
             self.config,
             self.logging,
@@ -37,8 +32,7 @@ class Router:
             evaluation_profile,
         )
         common_maps = [
-            server_context,
-            *template_sources,
+            *withCallArguments([getServerContext(server_config), *template_sources]),
             maps.time(self.logging.timezone),
             maps.math,
             maps.strings,
@@ -87,9 +81,14 @@ class Router:
         self.warn = self.router.warn
         self.error = self.router.error
         self.fatal = self.router.fatal
-        self.broadcast = self.router.broadcast
         self.origin = self.router.origin
         self.destination = self.router.destination
+
+    def broadcast(self, text, **context):
+        # MessageRouter adds its own '[Oxide] ' prefix unless one is given.
+        if '{{prefix}}' in text:
+            context['prefix'] = ''
+        return self.router.broadcast(text, **context)
 
     def debug(self, text, **context):
         if self.logging.debug:
