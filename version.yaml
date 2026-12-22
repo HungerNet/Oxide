@@ -1,4 +1,4 @@
 run: true
-version: '1-dev.31'
+version: '1-dev.32'
 description: |
   - Releases are now published only after every test passes; Oxide itself is unchanged
