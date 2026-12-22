@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.30'
+version: '1-dev.31'
 description: |
   - Countdown messages are now sent on time instead of up to 59 seconds early
   - Restart broadcasts show `[Oxide]` once and say "5 seconds", not "5 second"
