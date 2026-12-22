@@ -61,6 +61,15 @@ def testUptimeWeightStartsAtConfiguredHourThreshold():
     assert '>=' in at_threshold['reasons'][0]
 
 
+def testUnavailableMetricsAreNotTreatedAsUnhealthy():
+    evaluator = Evaluator(EvaluationProfile(), MessagesConfig())
+
+    result = evaluator.evaluate(sample_metrics(tps=-1, tps_1m=-1, tps_5m=-1, tps_15m=-1, mspt=-1))
+
+    assert result['score'] == 0
+    assert result['reasons'] == []
+
+
 def testBreachedTpsWindowsContributeOnlyTheirHighestWeight():
     evaluator = Evaluator(EvaluationProfile(), MessagesConfig())
     metrics = sample_metrics(tps=19, tps_1m=19, tps_5m=19, tps_15m=19)

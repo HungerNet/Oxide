@@ -8,6 +8,10 @@ from .settings import settings
 enable('minecraft')
 
 
+class ConfigurationError(CalagoAPIError):
+    '''The configuration must be edited before this server can be monitored; retrying cannot help.'''
+
+
 def validateConfiguration(server):
     required = {
         'panel.url': settings.config.panel_url,
@@ -28,7 +32,7 @@ def validateConfiguration(server):
     if unset:
         keys = ', '.join(unset)
         config_path = settings.config_dir / 'config.yaml'
-        raise CalagoAPIError(
+        raise ConfigurationError(
             f'Configuration is incomplete. Set {keys} in {config_path} before starting Oxide.'
         )
 
@@ -41,23 +45,27 @@ def setupServer(server):
         name='Oxide',
     )
 
-    if not panel.ping():
-        raise CalagoAPIError(f"Panel unreachable: {settings.config.panel_url}")
+    try:
+        if not panel.ping():
+            raise CalagoAPIError(f"Panel unreachable: {settings.config.panel_url}")
 
-    if not panel.validateAPI():
-        raise CalagoAPIError('Invalid panel API key')
+        if not panel.validateAPI():
+            raise CalagoAPIError('Invalid panel API key')
 
-    address = f"{server.server_ip}:{server.server_port}"
-    minecraft_server = panel.minecraft.getServer(
-        server_id=server.server_id,
-        name=server.display_name,
-        address=address,
-        bridge_url=server.bridge_url,
-        bridge_token_id=server.bridge_token_id,
-        bridge_token_secret=server.bridge_token_secret,
-    )
+        address = f"{server.server_ip}:{server.server_port}"
+        minecraft_server = panel.minecraft.getServer(
+            server_id=server.server_id,
+            name=server.display_name,
+            address=address,
+            bridge_url=server.bridge_url,
+            bridge_token_id=server.bridge_token_id,
+            bridge_token_secret=server.bridge_token_secret,
+        )
 
-    if not minecraft_server.isBridgeReachable():
-        raise CalagoAPIError('HungerBridge is unreachable or its credentials are invalid')
+        if not minecraft_server.isBridgeReachable():
+            raise CalagoAPIError('HungerBridge is unreachable or its credentials are invalid')
 
-    return panel, minecraft_server
+        return panel, minecraft_server
+    except Exception:
+        panel.close()
+        raise

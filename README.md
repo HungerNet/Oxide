@@ -50,7 +50,9 @@ hungernetbot:
 
 The webhook reports restart scheduling and outcomes, sampling failures, and startup validation or unexpected errors. Leave it disabled if no HungerNet Bot receiver is configured.
 
-Oxide supports multiple Minecraft servers. Configure one entry per server:
+Oxide supports multiple Minecraft servers, and each one is monitored independently. If a server or the panel is unreachable at startup, or monitoring fails, Oxide retries that server after 30 seconds, doubling up to 5 minutes, while the others carry on. The webhook reports each failure once, not on every retry. A server with incomplete configuration is skipped until you fix `config.yaml` and restart; Oxide exits only when no server is configured correctly.
+
+Configure one entry per server:
 
 ```yaml
 panel:
@@ -99,7 +101,7 @@ Each profile is grouped into `monitoring`, `sampling`, `metric_thresholds`, `sco
 
 ### Restart Decisions
 
-Each breached metric adds its configured weight to the health score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score. `metric_thresholds.uptime_hours` adds its weight once the server has been online for at least that many hours. `restart.min_server_uptime` remains a separate guard against restarting soon after a boot.
+Each breached metric adds its configured weight to the health score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. Metrics that HungerBridge reports as unavailable (`-1`) are ignored. Chunk and entity counts are off by default because they grow with the number of players; choose thresholds that fit your server before giving them a weight. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score. `metric_thresholds.uptime_hours` adds its weight once the server has been online for at least that many hours. `restart.min_server_uptime` remains a separate guard against restarting soon after a boot.
 
 Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval_seconds`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers.
 

@@ -27,8 +27,8 @@ dependencies = [
     "calagoapi",
     "calagoapi-minecraft",
     "hungerbridge",
-    "hungercore",
-    "mapres",
+    "hungercore>=1.0.dev7",
+    "mapres>=3.0b11",
 ]
 
 classifiers = [

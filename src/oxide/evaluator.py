@@ -21,7 +21,8 @@ class Evaluator:
         def check(name, value, threshold, weight, compare='>', *, count_weight=True):
             nonlocal score
 
-            if value is None or weight <= 0:
+            # HungerBridge reports -1 when a metric is unavailable.
+            if value is None or value < 0 or weight <= 0:
                 return False
 
             if compare == '>=':

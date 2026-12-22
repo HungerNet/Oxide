@@ -20,7 +20,7 @@ profiles:
       tps_5m: 19.5              # Five-minute TPS threshold.
       tps_15m: 19.5             # Fifteen-minute TPS threshold.
       mspt: 50                  # Flag when milliseconds per tick exceeds this value.
-      chunks: 300               # Total loaded chunks across worlds.
+      chunks: 300               # Total loaded chunks. One player loads about 441 at view distance 10.
       entities: 500             # Total loaded entities across worlds.
       gc_pause: 200             # Last GC pause, ms.
       thread_peak: 500          # Peak thread count.
@@ -35,8 +35,8 @@ profiles:
       tps_5m: 1
       tps_15m: 1
       mspt: 3
-      chunks: 1
-      entities: 1
+      chunks: 0                 # Off by default: chunk and entity counts grow with players,
+      entities: 0               # so set thresholds that fit your server before enabling them.
       gc_pause: 2
       thread_peak: 2
 

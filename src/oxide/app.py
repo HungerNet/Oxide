@@ -1,11 +1,10 @@
 import asyncio
 import logging
 
-from calagoapi.utils.exceptions import CalagoAPIError
 from hungercore import utils
 from hungercore.webhook import AsyncWebhookClient
 
-from .connection import setupServer
+from .connection import ConfigurationError, setupServer
 from .evaluator import Evaluator
 from .metricfetcher import MetricFetcher
 from .actionperformer import ActionPerformer
@@ -15,6 +14,9 @@ from .templatepolicy import getTemplateSources
 
 
 logger = logging.getLogger(__name__)
+
+RETRY_SECONDS = 30
+MAX_RETRY_SECONDS = 300
 
 
 class OxideServerInstance:
@@ -39,6 +41,8 @@ class OxideServerInstance:
         )
         self.action = None
         self.consecutive_failures = 0
+        self.failed_attempts = 0
+        self.reported_failure = None
 
     async def notifyWebhook(self, event, **context):
         if self.webhook is None:
@@ -57,12 +61,22 @@ class OxideServerInstance:
                 self.server_config.oxide_id,
             )
 
-    async def startup(self):
+    async def _reportFailure(self, event, **context):
+        # Retries repeat the same failure; notify once until the server works again.
+        if self.reported_failure == event:
+            return
+        self.reported_failure = event
+        await self.notifyWebhook(event, **context)
+
+    async def connect(self):
         try:
             self.panel, self.server = await asyncio.to_thread(setupServer, self.server_config)
-        except Exception:
-            await self.notifyWebhook('validation_fail')
+        except Exception as error:
+            logger.error('Oxide startup failed for %s: %s', self.server_config.oxide_id, error)
+            await self._reportFailure('validation_fail')
             raise
+
+    def startup(self):
         self.router = Router(self.server, self.server_config, self.profile)
         self.fetcher = MetricFetcher(self.server)
         self.action = ActionPerformer(
@@ -139,72 +153,87 @@ class OxideServerInstance:
                 self.router.warn('- ' + reason)
         return metrics, result
 
+    async def supervise(self):
+        '''Keeps this server monitored, so that its failures never stop the other servers.'''
+        while True:
+            try:
+                await self.run()
+            except ConfigurationError:
+                raise
+            except Exception:
+                delay = min(RETRY_SECONDS * 2 ** min(self.failed_attempts, 10), MAX_RETRY_SECONDS)
+                self.failed_attempts += 1
+                logger.warning('Retrying %s in %d seconds.', self.server_config.oxide_id, delay)
+                await asyncio.sleep(delay)
+
     async def run(self):
-        try:
-            await self.startup()
-            await self.notifyWebhook('oxide_started')
-        except CalagoAPIError as error:
-            logger.fatal('Oxide startup failed for %s: %s', self.server_config.oxide_id, error)
-            raise
+        self.consecutive_failures = 0
+        await self.connect()
 
         try:
+            self.startup()
+            if self.reported_failure != 'unexpectedError':
+                self.reported_failure = None
+                await self.notifyWebhook('oxide_started')
             while True:
-                evaluation = await self._sample_evaluation()
-                if evaluation is None:
-                    self.consecutive_failures = 0
-                    await asyncio.sleep(self.profile.watch_interval)
-                    continue
-
-                metrics, result = evaluation
-                if result['score'] > 0 and not self._has_sustained_failure(result):
-                    self.router.debug(
-                        f'Restart condition confirmed on {self.consecutive_failures} of '
-                        f'{self.profile.restart_unhealthy_evaluations} consecutive evaluations.'
-                    )
-                    await asyncio.sleep(self.profile.watch_interval)
-                    continue
-                if result['score'] == 0:
-                    self._has_sustained_failure(result)
-
-                action, minutes = self.decideAction(result, metrics)
-                self.router.debug(f'Selected action: {action!r}; delay: {minutes!r}')
-                if action == 'schedule_restart':
-                    recovery_evaluations = 0
-
-                    async def recovery_check():
-                        nonlocal recovery_evaluations
-                        evaluation = await self._sample_evaluation()
-                        if evaluation is None:
-                            recovery_evaluations = 0
-                            return False
-                        _, recovery_result = evaluation
-                        if recovery_result['score'] == 0:
-                            recovery_evaluations += 1
-                        else:
-                            recovery_evaluations = 0
-                        return recovery_evaluations >= self.profile.restart_recovery_evaluations
-
-                    await self.action.perform(
-                        action,
-                        minutes=minutes,
-                        recovery_check=recovery_check,
-                        recovery_interval=self.profile.watch_interval,
-                    )
-                    self.consecutive_failures = 0
-                else:
-                    await self.action.perform(action, minutes=minutes)
+                await self._watch()
+                self.failed_attempts = 0
+                self.reported_failure = None
                 await asyncio.sleep(self.profile.watch_interval)
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            await self.notifyWebhook('unexpectedError', error=str(error))
-            self.router.fatal(f'Oxide stopped after an unexpected error: {error}')
+            logger.exception('Unexpected error while monitoring %s.', self.server_config.oxide_id)
+            await self._reportFailure('unexpectedError', error=str(error))
             raise
         finally:
-            if self.server is not None:
-                await asyncio.to_thread(self.server.closeBridge)
-            if self.panel is not None:
-                await asyncio.to_thread(self.panel.close)
+            await asyncio.to_thread(self.server.closeBridge)
+            await asyncio.to_thread(self.panel.close)
+
+    async def _watch(self):
+        '''Runs one evaluation and the action it calls for.'''
+        evaluation = await self._sample_evaluation()
+        if evaluation is None:
+            self.consecutive_failures = 0
+            return
+
+        metrics, result = evaluation
+        sustained = self._has_sustained_failure(result)
+        if result['score'] > 0 and not sustained:
+            self.router.debug(
+                f'Restart condition confirmed on {self.consecutive_failures} of '
+                f'{self.profile.restart_unhealthy_evaluations} consecutive evaluations.'
+            )
+            return
+
+        action, minutes = self.decideAction(result, metrics)
+        self.router.debug(f'Selected action: {action!r}; delay: {minutes!r}')
+        if action != 'schedule_restart':
+            await self.action.perform(action, minutes=minutes)
+            return
+
+        recovery_evaluations = 0
+
+        async def recovery_check():
+            nonlocal recovery_evaluations
+            evaluation = await self._sample_evaluation()
+            if evaluation is None:
+                recovery_evaluations = 0
+                return False
+            _, recovery_result = evaluation
+            if recovery_result['score'] == 0:
+                recovery_evaluations += 1
+            else:
+                recovery_evaluations = 0
+            return recovery_evaluations >= self.profile.restart_recovery_evaluations
+
+        await self.action.perform(
+            action,
+            minutes=minutes,
+            recovery_check=recovery_check,
+            recovery_interval=self.profile.watch_interval,
+        )
+        self.consecutive_failures = 0
 
 
 class Oxide:
@@ -221,12 +250,20 @@ class Oxide:
         print('Oxide is running!')
         if settings.logging.enable_terminal_clearing:
             await asyncio.to_thread(utils.clear)
-        await asyncio.gather(*(instance.run() for instance in self.instances))
+        # Every task here ends only on a configuration error, so return once none is left to monitor.
+        await asyncio.gather(
+            *(instance.supervise() for instance in self.instances),
+            return_exceptions=True,
+        )
+        raise ConfigurationError('No server has a complete configuration.')
 
 
 def main():
     try:
         asyncio.run(Oxide().run())
+    except ConfigurationError as error:
+        logger.error('Oxide stopped: %s', error)
+        raise SystemExit(1) from None
     except KeyboardInterrupt:
         for server in settings.servers:
             logger.info('Oxide shutdown requested for %s.', server.oxide_id)

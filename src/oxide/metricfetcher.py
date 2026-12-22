@@ -12,6 +12,14 @@ class MetricFetcher:
         except Exception:
             return None
 
+    def _sample_resources(self):
+        # CalagoAPI serves getRAM() and getCPU() from a cache that only refresh() updates.
+        try:
+            self.server.refresh()
+        except Exception:
+            return None, None
+        return self._get(self.server.getRAM, gb=True), self._get(self.server.getCPU)
+
     def snapshot(self, duration=0.0, interval=0.5, drop_outliers=0):
         ram_samples = []
         cpu_samples = []
@@ -19,23 +27,25 @@ class MetricFetcher:
         if duration > 0:
             end = time.time() + duration
             while time.time() < end:
-                ram_samples.append(self._get(self.server.getRAM, gb=True))
-                cpu_samples.append(self._get(self.server.getCPU,))
+                ram, cpu = self._sample_resources()
+                ram_samples.append(ram)
+                cpu_samples.append(cpu)
                 time.sleep(interval)
         else:
-            ram_samples.append(self._get(self.server.getRAM, gb=True))
-            cpu_samples.append(self._get(self.server.getCPU,))
+            ram, cpu = self._sample_resources()
+            ram_samples.append(ram)
+            cpu_samples.append(cpu)
 
         def smooth(values):
             values = [value for value in values if value is not None]
             if not values:
                 return None
 
-            values = sorted(values)
-            if drop_outliers > 0:
-                values = values[drop_outliers:len(values) - drop_outliers]
+            # A slow panel yields fewer samples; always keep at least one.
+            drop = min(max(drop_outliers, 0), (len(values) - 1) // 2)
+            values = sorted(values)[drop:len(values) - drop]
 
-            return mean(values) if values else None
+            return mean(values)
 
         ram = smooth(ram_samples)
         cpu = smooth(cpu_samples)

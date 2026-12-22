@@ -90,8 +90,8 @@ def testBundledProfilesKeepAllTuningAndSeparateCountdownFromClockMarks():
 
     assert profile.threshold_loaded_chunks == 300
     assert profile.threshold_loaded_entities == 500
-    assert profile.weight_loaded_chunks == 1
-    assert profile.weight_loaded_entities == 1
+    assert profile.weight_loaded_chunks == 0
+    assert profile.weight_loaded_entities == 0
     assert profile.snap_minutes == [0, 30]
     assert profile.countdown_minutes == [30, 10, 5, 1]
 
