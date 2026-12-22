@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.29'
+version: '1-dev.30'
 description: |
   - CPU and RAM are now read fresh for every sample instead of staying frozen
   - Each server is monitored independently: one that is offline, lagging, or failing to restart no longer stops Oxide
