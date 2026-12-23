@@ -1,5 +1,5 @@
 run: true
-version: '1-dev.32'
+version: '1-dev.33'
 description: |
   - The restart countdown no longer skips numbers, and restarts come at the announced time. Recovery checks now run next to the countdown, the last one 30 seconds before the restart.
   - The alert about missing metrics is sent once for each outage instead of on every evaluation
