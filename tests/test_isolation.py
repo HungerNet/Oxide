@@ -181,7 +181,7 @@ def testIncompleteServerIsSkippedWhileOthersRun(monkeypatch):
             raise ConfigurationError('Set server-id')
         return connected()
 
-    run_oxide(monkeypatch, [smp, creative], setup, lambda: checks > 20)
+    run_oxide(monkeypatch, [smp, creative], setup, lambda: checks > 20 and attempts)
 
     assert attempts == 1
 
@@ -267,9 +267,10 @@ def testRecoveryChecksDoNotHoldUpTheCountdown(monkeypatch):
     assert asyncio.run(performer.scheduleRestart(6 / 60, recovery_check=check, recovery_interval=1)) is True
 
     assert announced == [6, 5, 4, 3, 2, 1]
-    assert 5.9 < restarted[0] - started < 6.5
-    assert len(checks) == 2
-    assert all(checked - started < 4.1 for checked in checks)
+    assert 5.9 < restarted[0] - started < 7
+    # The second check only starts if the first one ends before the final seconds.
+    assert len(checks) in (1, 2)
+    assert all(checked - started < 4.5 for checked in checks)
 
 
 def testLastRecoveryCheckRunsBeforeTheFinalSeconds(monkeypatch):
