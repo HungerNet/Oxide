@@ -1,4 +1,8 @@
 run: true
 version: '1-dev.32'
 description: |
-  - Releases are now published only after every test passes; Oxide itself is unchanged
+  - The restart countdown no longer skips numbers, and restarts come at the announced time. Recovery checks now run next to the countdown, the last one 30 seconds before the restart.
+  - The alert about missing metrics is sent once for each outage instead of on every evaluation
+  - A wrong `timezone` and other mistakes in the configuration stop Oxide with a message that says what to fix
+  - An unreachable HungerNet Bot logs one line for each event instead of a long traceback
+  - The egg updates the libraries of Oxide on every start. Import the egg again, or copy its startup command, to get this on existing servers.

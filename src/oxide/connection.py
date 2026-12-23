@@ -2,14 +2,10 @@ from calagoapi import Panel
 from calagoapi.extensions import enable
 from calagoapi.utils.exceptions import CalagoAPIError
 
-from .settings import settings
+from .settings import ConfigurationError, settings
 
 
 enable('minecraft')
-
-
-class ConfigurationError(CalagoAPIError):
-    '''The configuration must be edited before this server can be monitored; retrying cannot help.'''
 
 
 def validateConfiguration(server):

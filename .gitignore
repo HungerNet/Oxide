@@ -8,3 +8,4 @@ build/
 helloworld.py
 src/tests/
 zsrc-old/
+uv.lock

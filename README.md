@@ -26,9 +26,9 @@ A highly configurable Minecraft server monitoring and restart engine for HungerB
 - Run the installer. It checks out the configured Git branch and installs `uv`; Python dependencies are synced on startup.
 - Start the server once to generate the runtime YAML files in `/home/container/config/`. Set the required panel/server credentials in `/home/container/config/config.yaml`, then restart.
 - Missing runtime files are copied from packaged defaults without overwriting existing files. The example panel and API credentials are placeholders, so valid credentials are required before the watcher can connect.
-- Subsequent starts update the checkout when `AUTO_UPDATE` is enabled, sync the Python environment, and run Oxide.
+- Subsequent starts update the checkout and its Python libraries when `AUTO_UPDATE` is enabled, sync the Python environment, and run Oxide.
 
-The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout fixed, or change `GIT_BRANCH` to use another branch.
+The egg defaults to the `main` branch and enables startup auto-updates. Set `AUTO_UPDATE` to `0` to keep the installed checkout and library versions fixed, or change `GIT_BRANCH` to use another branch.
 
 `HUNGERLIB_DEV`, `MAPRES_DEV`, and `C2E_DEV` each upgrade their package to the latest prerelease with `uv` on every startup; C2E is optional and is not required by Oxide itself. Choose the Oxide source branch with `GIT_BRANCH`.
 
@@ -50,7 +50,7 @@ hungernetbot:
 
 The webhook reports restart scheduling and outcomes, sampling failures, and startup validation or unexpected errors. Leave it disabled if no HungerNet Bot receiver is configured.
 
-Oxide supports multiple Minecraft servers, and each one is monitored independently. If a server or the panel is unreachable at startup, or monitoring fails, Oxide retries that server after 30 seconds, doubling up to 5 minutes, while the others carry on. The webhook reports each failure once, not on every retry. A server with incomplete configuration is skipped until you fix `config.yaml` and restart; Oxide exits only when no server is configured correctly.
+Oxide supports multiple Minecraft servers, and each one is monitored independently. If a server or the panel is unreachable at startup, or monitoring fails, Oxide retries that server after 30 seconds, doubling up to 5 minutes, while the others carry on. The webhook reports each failure once, not on every retry or evaluation. A server with incomplete configuration is skipped until you fix `config.yaml` and restart; Oxide exits only when no server is configured correctly, or when a configuration file is invalid, and says what to fix.
 
 Configure one entry per server:
 
@@ -103,7 +103,7 @@ Each profile is grouped into `monitoring`, `sampling`, `metric_thresholds`, `sco
 
 Each breached metric adds its configured weight to the health score. Metrics with a weight of `0` are disabled and do not produce evaluation flags. Metrics that HungerBridge reports as unavailable (`-1`) are ignored. Chunk and entity counts are off by default because they grow with the number of players; choose thresholds that fit your server before giving them a weight. The TPS windows are reported individually, but together contribute only the highest weight among the breached windows so overlapping time ranges do not multiply the score. `metric_thresholds.uptime_hours` adds its weight once the server has been online for at least that many hours. `restart.min_server_uptime` remains a separate guard against restarting soon after a boot.
 
-Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. Both settings must be positive integers.
+Restart actions require consecutive unhealthy evaluations. Configure `restart.unhealthy_evaluations` to change the number required; it defaults to `2`. Missing required samples break the streak. When a restart is scheduled, Oxide continues checking every `monitoring.check_interval`; `restart.recovery_evaluations` controls how many consecutive healthy evaluations cancel it and defaults to `2`. The last check starts 30 seconds before the restart. Both settings must be positive integers.
 
 After confirmation, no players online allows an immediate restart. With players online, Oxide uses the greater of the score delay and player-count delay. `score_delay_cutoff` selects the low or high score delay. `low_players_max` and `mid_players_max` set inclusive player-count bounds; higher counts use the high-player delay. All delay values are minutes.
 

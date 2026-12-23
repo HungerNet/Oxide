@@ -1,4 +1,5 @@
 import asyncio
+import time
 from datetime import timezone
 from types import SimpleNamespace
 
@@ -6,6 +7,7 @@ import pytest
 from calagoapi.utils.exceptions import CalagoAPIError
 from hungerbridge import HungerBridgeError
 
+import oxide.actionperformer as actionperformer
 import oxide.app as app
 from oxide.actionperformer import ActionPerformer
 from oxide.connection import ConfigurationError
@@ -31,6 +33,7 @@ class FakeRouter:
         server_back_online='online',
         server_back_online_log='online log',
         server_failed_restart='failed',
+        scheduled_restart_cancelled='cancelled',
     )
 
     def broadcast(self, message, **context):
@@ -244,3 +247,104 @@ def testRejectedRestartIsReportedOnceUntilOneSucceeds():
     assert [event for _, event in webhook.events] == [
         'serverFailedRestart', 'restartActionSent', 'serverBackOnline', 'serverFailedRestart',
     ]
+
+
+def testRecoveryChecksDoNotHoldUpTheCountdown(monkeypatch):
+    monkeypatch.setattr(actionperformer, 'LAST_CHECK_SECONDS', 3)
+    monkeypatch.setattr(actionperformer, 'FINAL_SECONDS', 2)
+    webhook, server = FakeWebhook(), FakeServer()
+    performer = make_performer(server, webhook)
+    announced, checks, restarted = [], [], []
+    performer.router.origin = lambda message, n, s: announced.append(n)
+    server.restart = lambda: restarted.append(time.monotonic())
+
+    async def check():
+        checks.append(time.monotonic())
+        await asyncio.sleep(1.5)
+        return False
+
+    started = time.monotonic()
+    assert asyncio.run(performer.scheduleRestart(6 / 60, recovery_check=check, recovery_interval=1)) is True
+
+    assert announced == [6, 5, 4, 3, 2, 1]
+    assert 5.9 < restarted[0] - started < 6.5
+    assert len(checks) == 2
+    assert all(checked - started < 4.1 for checked in checks)
+
+
+def testLastRecoveryCheckRunsBeforeTheFinalSeconds(monkeypatch):
+    monkeypatch.setattr(actionperformer, 'LAST_CHECK_SECONDS', 2)
+    monkeypatch.setattr(actionperformer, 'FINAL_SECONDS', 1)
+    webhook, server = FakeWebhook(), FakeServer()
+    performer = make_performer(server, webhook)
+
+    async def recovered():
+        return True
+
+    assert asyncio.run(performer.scheduleRestart(3 / 60, recovery_check=recovered)) is False
+    assert server.restarts == 0
+    assert [event for _, event in webhook.events] == ['restartScheduled', 'restartCancelled']
+
+
+def testUnfinishedRecoveryCheckDoesNotDelayTheRestart(monkeypatch):
+    monkeypatch.setattr(actionperformer, 'LAST_CHECK_SECONDS', 2)
+    monkeypatch.setattr(actionperformer, 'FINAL_SECONDS', 1)
+    webhook, server = FakeWebhook(), FakeServer()
+    performer = make_performer(server, webhook)
+    cancelled = []
+
+    async def stuck():
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.append(True)
+            raise
+
+    assert asyncio.run(performer.scheduleRestart(2 / 60, recovery_check=stuck)) is True
+    assert server.restarts == 1
+    assert cancelled == [True]
+
+
+def testSamplingFailureIsReportedOnceUntilMetricsArrive(monkeypatch):
+    webhook = FakeWebhook()
+    instance = make_instance('smp', webhook)
+    instance.router = FakeRouter()
+    instance.router.messages = None
+    instance.profile = SimpleNamespace(
+        watch_interval=0, sample_duration=0, sample_interval=0, sample_outlier_drop=0,
+    )
+    instance.evaluator = SimpleNamespace(evaluate=lambda metrics: {'score': 0, 'reasons': []})
+    good = {'ram_gib': 1, 'cpu_percent': 1, 'uptime_seconds': 1, 'tps': 20, 'players': 0}
+    bad = {**good, 'tps': None}
+    snapshots = [bad, bad, good, good, bad, bad]
+    instance.fetcher = SimpleNamespace(snapshot=lambda **options: snapshots.pop(0))
+    instance.consecutive_failures = 0
+    instance.action = SimpleNamespace(perform=lambda action, minutes: asyncio.sleep(0))
+    instance.decideAction = lambda result, metrics: ('none', None)
+    instance.profile.restart_unhealthy_evaluations = 2
+
+    watch = instance._watch
+    counted = []
+
+    async def counting_watch():
+        if snapshots:
+            await watch()
+        counted.append(True)
+
+    instance._watch = counting_watch
+    run_oxide(monkeypatch, [instance], lambda config: connected(), lambda: len(counted) > 8)
+
+    assert webhook.events == [('smp', 'oxide_started'), ('smp', 'sampling_fail'), ('smp', 'sampling_fail')]
+
+
+def testUnreachableBotIsLoggedInOneLine(caplog):
+    class UnreachableWebhook:
+        async def send(self, event, **payload):
+            raise ConnectionError('refused')
+
+    asyncio.run(make_instance('smp', UnreachableWebhook()).notifyWebhook('oxide_started'))
+
+    assert [record.getMessage() for record in caplog.records] == [
+        'Could not send HungerNet Bot webhook event oxide_started for smp: ConnectionError: refused',
+    ]
+    assert caplog.records[0].exc_info is None

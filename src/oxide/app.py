@@ -4,12 +4,12 @@ import logging
 from hungercore import utils
 from hungercore.webhook import AsyncWebhookClient
 
-from .connection import ConfigurationError, setupServer
+from .connection import setupServer
 from .evaluator import Evaluator
 from .metricfetcher import MetricFetcher
 from .actionperformer import ActionPerformer
 from .router import Router
-from .settings import settings
+from .settings import ConfigurationError, settings
 from .templatepolicy import getServerContext, getTemplateSources, withCallArguments
 
 
@@ -57,11 +57,13 @@ class OxideServerInstance:
         }
         try:
             await self.webhook.send(event=event, **payload)
-        except Exception:
-            logger.exception(
-                'Could not send HungerNet Bot webhook event %s for %s.',
+        except Exception as error:
+            logger.error(
+                'Could not send HungerNet Bot webhook event %s for %s: %s: %s',
                 event,
                 self.server_config.oxide_id,
+                type(error).__name__,
+                error,
             )
 
     async def _reportFailure(self, event, **context):
@@ -145,8 +147,10 @@ class OxideServerInstance:
         ]
         if missing:
             self.router.error(settings.messages.sampling_failure, metrics=', '.join(missing))
-            await self.notifyWebhook('sampling_fail')
+            await self._reportFailure('sampling_fail')
             return None
+        if self.reported_failure == 'sampling_fail':
+            self.reported_failure = None
 
         result = self.evaluator.evaluate(metrics)
         self.router.debug(f'Evaluation result: {result!r}')
@@ -181,7 +185,9 @@ class OxideServerInstance:
             while True:
                 await self._watch()
                 self.failed_attempts = 0
-                self.reported_failure = None
+                # Only metrics that arrive again end a sampling failure.
+                if self.reported_failure != 'sampling_fail':
+                    self.reported_failure = None
                 await asyncio.sleep(self.profile.watch_interval)
         except asyncio.CancelledError:
             raise
@@ -241,6 +247,7 @@ class OxideServerInstance:
 
 class Oxide:
     def __init__(self):
+        settings.load()
         self.webhook = None
         if settings.config.bot_webhook_enabled:
             self.webhook = AsyncWebhookClient(
